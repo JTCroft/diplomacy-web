@@ -15,7 +15,7 @@ variable "github_owner_id" {
 variable "github_repo_id" {
   description = "Numeric GitHub ID of the repository. Empty skips the GitHub role."
   type        = string
-  default     = ""
+  default     = "1518521813"
 }
 
 variable "create_github_connection" {
@@ -181,7 +181,7 @@ resource "aws_iam_role_policy" "github" {
 }
 
 output "github_role_arn" {
-  description = "Value for the AWS_ROLE_ARN variable in the GitHub repository."
+  description = "Value for the AWS_ROLE_ARN secret in the GitHub repository."
   value       = one(aws_iam_role.github[*].arn)
 }
 

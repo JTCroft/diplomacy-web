@@ -1,4 +1,4 @@
-# Private bucket for game backups. Everything else about hosting is separate.
+# Private bucket for game backups.
 
 terraform {
   required_version = ">= 1.5"

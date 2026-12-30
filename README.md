@@ -152,11 +152,14 @@ credentials:
 ```bash
 cd deploy/terraform
 terraform init
-terraform apply -var backup_user=YOUR_IAM_USER
+terraform apply -var backup_user=YOUR_IAM_USER -var site_name=unused.example.com \
+  -target=aws_iam_user_policy_attachment.backups \
+  -target=aws_s3_bucket_versioning.backups -target=aws_s3_bucket_policy.https_only
 ```
 
 `backup_user` is an existing IAM user to give access to, for running the site on
-your own computer; leave it out if a server's role will be used instead. Then:
+your own computer. That makes only the bucket; [the deployment plan](deploy/DEPLOYMENT.md)
+covers hosting the site as well. Then:
 
 ```bash
 AWS_PROFILE=YOUR_PROFILE DIPLOMACY_BACKUP_BUCKET=BUCKET_NAME uv run diplomacy-web serve
@@ -191,3 +194,8 @@ sign-in cookies are then HTTPS-only. See the [deployment plan](deploy/DEPLOYMENT
 ```bash
 uv run pytest
 ```
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE), like the `diplomacy` package. If you host a changed
+version, offer its source to the people who use it: `SOURCE_URL` in `app.py` sets the link.

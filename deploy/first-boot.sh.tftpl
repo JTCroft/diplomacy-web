@@ -1,0 +1,152 @@
+#!/bin/bash
+# Sets up a new server. Runs once, as root, with its output in
+# /var/log/cloud-init-output.log. An existing game disk is kept as it is.
+set -euo pipefail
+
+CADDY=2.11.9
+CADDY_SHA512=9e5e76d7888542924de2c25353ae87c5f77e2a22c5b1198633cae13688922282e05383d142599205c88d8d80eee5e967d291214d7abce4835329a191b20dd6e0
+UV=0.14.0
+UV_SHA256=8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef
+APP=/opt/diplomacy-web
+GAME=/var/lib/diplomacy-web
+METADATA=http://169.254.169.254/latest
+
+public_address() {
+  local token
+  token=$(curl -fs -m 5 -X PUT "$METADATA/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60") &&
+    curl -fs -m 5 -H "X-aws-ec2-metadata-token: $token" "$METADATA/meta-data/public-ipv4"
+}
+
+wait_until() {
+  local message=$1
+  shift
+  for _ in $(seq 120); do
+    if "$@"; then return; fi
+    sleep 5
+  done
+  echo "Gave up waiting for $message" >&2
+  exit 1
+}
+
+has_fixed_address() { [ "$(public_address)" = "${address}" ]; }
+
+# Changing address breaks downloads, so wait for the fixed one first.
+wait_until "the fixed address" has_fixed_address
+wait_until "the game disk" test -e "${game_disk}"
+
+# --- Security updates, daily ---
+echo latest > /etc/dnf/vars/releasever
+dnf install -y git dnf-automatic
+sed -i 's/^apply_updates.*/apply_updates = yes/; s/^upgrade_type.*/upgrade_type = security/' \
+  /etc/dnf/automatic.conf
+systemctl enable --now dnf-automatic.timer
+
+# --- The game disk: formatted only if it is blank ---
+if [ -z "$(lsblk -ndo FSTYPE "${game_disk}")" ] && ! blkid -p "${game_disk}"; then
+  mkfs.ext4 -q "${game_disk}"
+fi
+mkdir -p "$GAME"
+echo "UUID=$(blkid -s UUID -o value "${game_disk}") $GAME ext4 defaults,nofail 0 2" >> /etc/fstab
+systemctl daemon-reload
+mount "$GAME"
+
+# --- Tools ---
+cd "$(mktemp -d)"
+curl -fsSL -o caddy.tar.gz \
+  "https://github.com/caddyserver/caddy/releases/download/v$CADDY/caddy_$${CADDY}_linux_arm64.tar.gz"
+echo "$CADDY_SHA512  caddy.tar.gz" | sha512sum -c -
+tar -xzf caddy.tar.gz -C /usr/local/bin caddy
+curl -fsSL -o uv.tar.gz \
+  "https://github.com/astral-sh/uv/releases/download/$UV/uv-aarch64-unknown-linux-gnu.tar.gz"
+echo "$UV_SHA256  uv.tar.gz" | sha256sum -c -
+tar -xzf uv.tar.gz -C /usr/local/bin --strip-components=1
+
+# --- The app, run by a user who can't do anything else ---
+useradd --system --create-home --shell /sbin/nologin diplomacy
+chown -R diplomacy:diplomacy "$GAME"
+chmod 700 "$GAME"
+install -d -o diplomacy -g diplomacy "$APP"
+cd "$APP"
+sudo -u diplomacy -H git clone --quiet --branch main "${repo}" .
+sudo -u diplomacy -H /usr/local/bin/uv sync --frozen --no-dev --quiet
+
+cat > /etc/diplomacy-web.env <<'ENV'
+DIPLOMACY_DB=/var/lib/diplomacy-web/game.db
+DIPLOMACY_URL=https://${site_name}
+DIPLOMACY_BACKUP_BUCKET=${bucket}
+AWS_DEFAULT_REGION=${region}
+ENV
+
+cat > /usr/local/bin/diplomacy-web <<'WRAPPER'
+#!/bin/bash
+# Host commands, as the app's user and with the site's settings.
+set -a
+. /etc/diplomacy-web.env
+set +a
+cd /opt/diplomacy-web
+exec sudo -u diplomacy -H \
+  --preserve-env=DIPLOMACY_DB,DIPLOMACY_URL,DIPLOMACY_BACKUP_BUCKET,AWS_DEFAULT_REGION \
+  .venv/bin/diplomacy-web "$@"
+WRAPPER
+chmod 755 /usr/local/bin/diplomacy-web
+
+cat > /etc/systemd/system/diplomacy-web.service <<'UNIT'
+[Unit]
+Description=Diplomacy website
+After=network-online.target
+Wants=network-online.target
+# Never start without the game disk: the site would look as if it had no game.
+RequiresMountsFor=/var/lib/diplomacy-web
+AssertPathIsMountPoint=/var/lib/diplomacy-web
+
+[Service]
+User=diplomacy
+WorkingDirectory=/opt/diplomacy-web
+EnvironmentFile=/etc/diplomacy-web.env
+ExecStart=/opt/diplomacy-web/.venv/bin/diplomacy-web serve
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/var/lib/diplomacy-web
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+# --- HTTPS in front of it ---
+useradd --system --create-home --home-dir /var/lib/caddy --shell /sbin/nologin caddy
+mkdir -p /etc/caddy
+cat > /etc/caddy/Caddyfile <<'CADDYFILE'
+${site_name} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:5050
+}
+CADDYFILE
+
+cat > /etc/systemd/system/caddy.service <<'UNIT'
+[Unit]
+Description=HTTPS for the Diplomacy website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=caddy
+ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile
+Restart=always
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/caddy
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now diplomacy-web caddy
+echo "The server is ready"

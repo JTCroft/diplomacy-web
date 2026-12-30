@@ -47,7 +47,7 @@ resource "aws_ssm_document" "restart_game" {
           "option=",
           "if [ '{{ KeepPlayers }}' = yes ]; then option=--keep-players; fi",
           # Output can end up in public workflow logs. It has no names or links.
-          "diplomacy-web restart-game --yes $option",
+          "/usr/local/bin/diplomacy-web restart-game --yes $option",
         ]
       }
     }]

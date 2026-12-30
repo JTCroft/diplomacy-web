@@ -3,6 +3,8 @@ name = "diplomacy-web"
 version = "0.1.0"
 description = "Slow-play web version of a negotiation wargame for two to seven players"
 readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 authors = [
     { name = "JTCroft", email = "151382335+JTCroft@users.noreply.github.com" }
 ]

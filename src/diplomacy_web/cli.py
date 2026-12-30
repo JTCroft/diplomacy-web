@@ -1,6 +1,7 @@
 """Host commands. None of them reveals anyone's orders."""
 
 import argparse
+import os
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -9,6 +10,7 @@ from . import access, backups, bots, db, engine, network, offsite, play, practic
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 5050
+URL_VARIABLE = "DIPLOMACY_URL"
 PRACTICE_PORT = 5051
 
 
@@ -205,7 +207,8 @@ def _parser():
         return command
 
     command = add("create-game", create_game, "start a game and print the link for joining")
-    command.add_argument("--url", default=f"http://{DEFAULT_HOST}:{DEFAULT_PORT}",
+    command.add_argument("--url", default=os.environ.get(URL_VARIABLE)
+                         or f"http://{DEFAULT_HOST}:{DEFAULT_PORT}",
                          help="address players will use (default: %(default)s)")
     _add_players(command, setups.DEFAULT)
     command = add("serve", serve, "run the website")

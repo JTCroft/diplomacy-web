@@ -1,29 +1,15 @@
 """Builds the Flask application."""
 
-import io
-import zipfile
 from datetime import datetime
-from pathlib import Path
 
-from flask import Flask, g, request, send_file
+from flask import Flask, g, request
 
 from . import db, entry, invites, pages, setups, solo_entry
 
 MAX_REQUEST_BYTES = 64 * 1024
-SOURCE_SUFFIXES = {".py", ".html", ".css", ".js", ".svg", ".png"}
+# The AGPL licence means offering the source to everyone who uses the site.
+SOURCE_URL = "https://github.com/JTCroft/diplomacy-web"
 PAGE_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
-
-
-def _source_zip():
-    """This app's own source, which its AGPL licence obliges us to offer."""
-    root = Path(__file__).parent
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(root.rglob("*")):
-            if path.suffix in SOURCE_SUFFIXES:
-                archive.write(path, Path("diplomacy_web") / path.relative_to(root))
-    buffer.seek(0)
-    return send_file(buffer, download_name="diplomacy-web-source.zip", as_attachment=True)
 
 
 def create_app(db_path=None, bot_names=()):
@@ -37,7 +23,7 @@ def create_app(db_path=None, bot_names=()):
     app.register_blueprint(solo_entry.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(pages.bp, name=pages.PRACTICE, url_prefix="/practice")
-    app.add_url_rule("/source.zip", "source", _source_zip)
+    app.jinja_env.globals["source_url"] = SOURCE_URL
     app.add_template_filter(lambda at: datetime.fromtimestamp(at).strftime("%-d %b, %H:%M"),
                             "when")
     app.add_template_filter(setups.names, "countries")

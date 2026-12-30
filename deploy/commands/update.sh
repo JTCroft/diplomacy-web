@@ -17,7 +17,7 @@ deploy() {
 }
 
 old=$(as_app git rev-parse HEAD)
-if [ -f /var/lib/diplomacy-web/game.db ]; then diplomacy-web backup; fi
+if [ -f /var/lib/diplomacy-web/game.db ]; then /usr/local/bin/diplomacy-web backup; fi
 as_app git fetch --quiet origin main
 if deploy origin/main; then
   echo "Updated to $(as_app git rev-parse --short HEAD)"
