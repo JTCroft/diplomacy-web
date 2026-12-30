@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_name.html" import name_box %}
+{% from "_pin.html" import new_pin %}
+{% from "_setups.html" import setup_picker %}
+{% block content %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+<section class="card">
+  <h1>Start a game</h1>
+  <p>Set your in-game name and a PIN to sign in on any device. You will then get a code to share with the other players.</p>
+  <form method="post">
+    {{ name_box(name, name_length) }}
+    {{ new_pin() }}
+    {{ setup_picker(setups, setup_key) }}
+    <button class="primary">Start</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_name.html" import name_box %}
+{% from "_pin.html" import enter_pin %}
+{% block content %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+<section class="card">
+  <h1>Sign in to practice</h1>
+  <p>Use the name and PIN you chose for your practice game.</p>
+  <form method="post">
+    {{ name_box(name, name_length) }}
+    {{ enter_pin(name) }}
+    <button class="primary">Sign in</button>
+  </form>
+  <p class="hint centred">No practice game yet? <a href="{{ url_for('solo.start') }}">Start one</a></p>
+</section>
+{% endblock %}

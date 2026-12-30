@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block head %}<script type="module" src="{{ url_for('static', filename='play.js') }}"></script>{% endblock %}
+{% block content %}
+<section class="card narrow" id="live" data-status="{{ url_for('.status') }}" data-version="{{ version }}" data-home="{{ url_for('.home') }}">
+  <h1>You're in</h1>
+  <p>The game starts when all {{ setup.players }} players have joined. Countries are then given out at random.</p>
+  {% if setup.players < 7 %}<p>{{ setup.summary }}</p>{% endif %}
+  <p>To invite someone, send them this code or link:</p>
+  <p class="invite"><strong>{{ code }}</strong> <a href="{{ link }}">{{ link }}</a></p>
+  <ol class="lobby">
+    {% for p in players %}<li>{{ p.name }}{{ " (you)" if p.id == g.me.id }}</li>{% endfor %}
+    {% for _ in range(setup.players - players|length) %}<li class="empty">Waiting for a player</li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}

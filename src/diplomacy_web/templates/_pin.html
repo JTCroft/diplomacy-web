@@ -1,0 +1,9 @@
+{% macro new_pin() %}
+<label>Four-digit PIN
+  <input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>
+</label>
+{% endmacro %}
+
+{% macro enter_pin(focus) %}
+<label>PIN <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required {{ "autofocus" if focus }}></label>
+{% endmacro %}

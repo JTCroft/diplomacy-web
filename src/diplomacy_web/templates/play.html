@@ -1,0 +1,92 @@
+{% extends "game.html" %}
+{% block head %}{{ super() }}<script type="module" src="{{ url_for('static', filename='play.js') }}"></script>{% endblock %}
+{% block phase_note %}{% if waiting %}<small>Waiting for {{ waiting|length }}</small>{% endif %}{% endblock %}
+{% set progress = ("done", "&#10003;"|safe, "submitted") if me.submitted else (("due", "&hellip;"|safe, "draft, not submitted") if me.orders != "{}" else ("due", "!", "to do")) %}
+{% block orders_label %}Orders{% if slots %}: {{ progress[2] }}{% endif %}{% endblock %}
+{% block orders_mark %}{% if slots %}<span class="mark {{ progress[0] }}" aria-hidden="true">{{ progress[1] }}</span>{% endif %}{% endblock %}
+{% block earlier %}{% if turn %}<a class="step" href="{{ url_for('.turn', seq=turn - 1) }}" aria-label="Last turn" title="Last turn">&#8249;</a>{% endif %}{% endblock %}
+
+{% block toasts %}
+<div id="live" data-status="{{ url_for('.status') }}" data-version="{{ version }}" data-home="{{ url_for('.home') }}"></div>
+<p class="notice" id="stale" hidden>Something has changed since you opened this page. <a href="{{ url_for('.home') }}">Reload</a> (unsaved orders will be lost).</p>
+{% if slots and turn == 0 and me.orders == "{}" and not me.submitted and not submission and not error %}
+<div class="notice welcome {{ my_colour }}">
+  <strong>You are playing {{ mine|countries }}</strong>
+  <p>Your units are {{ "this colour" if mine|length == 1 else "shades of this colour" }}, with a white outline. Tap one to give it an order.</p>
+</div>
+{% endif %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+{% if winners %}<p class="notice good">{% if winners|length == 1 %}{{ winners[0] }} has won the game.{% else %}The game is a draw between {{ winners|join(", ") }}.{% endif %}{% if request.blueprint == "game" %} <a href="{{ url_for('entry.new_game') }}">Start a new game</a>{% endif %}</p>{% endif %}
+{% endblock %}
+
+{% block menu_extra %}
+{% if active and alive %}
+<section>
+  <h3>Draw</h3>
+  <p>The game ends as a draw as soon as every surviving player has voted for it. Votes are secret, and are cleared each time a turn resolves.</p>
+  <form class="centred" method="post" action="{{ url_for('.draw') }}">
+    <input type="hidden" name="turn" value="{{ turn }}">
+    {% if me.draw_vote %}<p><strong>You have voted for a draw.</strong></p><button name="vote" value="no">Withdraw my vote</button>
+    {% else %}<button name="vote" value="yes">Vote for a draw</button>{% endif %}
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block menu_end %}
+<section>
+  <h3>Log</h3>
+  <ul class="log">{% for entry in log %}<li><time>{{ entry.at|when }}</time> {{ entry.text }}</li>{% endfor %}</ul>
+</section>
+{% endblock %}
+
+{% block orders_open %}{% if submission or error %}data-open{% elif slots and not me.submitted %}data-open="wide"{% endif %}{% endblock %}
+{% block orders_title %}Your orders{% endblock %}
+{% block orders %}
+{% if slots %}
+<form method="post" action="{{ url_for('.orders') }}" id="orders">
+  <input type="hidden" name="turn" value="{{ turn }}">
+  {% if submission %}
+  <div class="notice bad" role="alert">
+    <p><strong>Not submitted yet.</strong> Your orders are saved as a draft.</p>
+    {% if "missing" in submission.confirm %}
+    <p>No order given for {{ submission.missing|join(", ") }}.
+      {% if state.name.endswith("M") %}Units without orders will hold.{% elif state.name.endswith("R") %}Units without orders will be disbanded.{% else %}Those builds will be skipped.{% endif %}</p>
+    {% endif %}
+    {% if "last" in submission.confirm %}
+    <p>Everyone else has submitted, so the turn will resolve immediately. This can't be undone.</p>
+    {% endif %}
+  </div>
+  {% elif me.submitted %}
+  <p class="notice good">Submitted. You can still change these until the last player submits.</p>
+  {% elif me.orders != "{}" %}
+  <p class="notice">Saved as a draft, not submitted.</p>
+  {% endif %}
+
+  {% for power, own in slots|groupby("power") %}
+  {% if mine|length > 1 %}<h3 class="country"><span class="power {{ colours[power] }}">{{ power|title }}</span></h3>{% endif %}
+  {% for slot in own %}
+  <fieldset class="slot" data-slot="{{ slot.key }}" data-power="{{ power }}">
+    <legend>{{ slot.label }}</legend>
+    <input type="hidden" name="order-{{ slot.key }}" value="{{ chosen.get(slot.key, '') }}">
+  </fieldset>
+  {% endfor %}
+  {% endfor %}
+  <script type="application/json" id="slots">{{ slots|tojson }}</script>
+  <noscript><p class="notice bad">Choosing orders needs JavaScript.</p></noscript>
+
+  <div class="actions">
+    {% if submission %}
+    {% for item in ("missing", "last") if item in submission.confirm %}<input type="hidden" name="accepted" value="{{ item }}">{% endfor %}
+    <button class="primary" name="action" value="submit">Submit anyway</button>
+    {% else %}
+    <button class="primary" name="action" value="submit">{{ "Submit changes" if me.submitted else "Submit orders" }}</button>
+    {% endif %}
+    <button name="action" value="draft">{{ "Withdraw to draft" if me.submitted else "Save draft" }}</button>
+  </div>
+</form>
+{% else %}
+<section><p>{{ "You have nothing to decide this turn." if active else "The game is over." }}</p></section>
+{% endif %}
+{% if waiting %}<section><h3>Waiting for</h3><p>{{ waiting|join(", ") }}</p></section>{% endif %}
+{% endblock %}

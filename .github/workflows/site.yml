@@ -1,0 +1,65 @@
+# Start, stop, update or check the hosted game from anywhere (GitHub web or
+# mobile app: Actions -> Site -> Run workflow). See deploy/DEPLOYMENT.md.
+name: Site
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [start, stop, update, status]
+        default: status
+
+permissions:
+  id-token: write
+  contents: read
+
+# Shared with restart-game.yml, so nothing overlaps.
+concurrency: site
+
+env:
+  SITE_URL: ${{ vars.SITE_URL }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-2' }}
+          mask-aws-account-id: true
+
+      - name: Find the server
+        run: deploy/server.sh find
+
+      - name: Start
+        if: inputs.action == 'start'
+        run: |
+          if [ "$STATE" = stopping ]; then
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+          fi
+          aws ec2 start-instances --instance-ids "$INSTANCE_ID" > /dev/null
+          aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+          deploy/server.sh wait-for-site
+
+      - name: Stop
+        if: inputs.action == 'stop'
+        run: |
+          aws ec2 stop-instances --instance-ids "$INSTANCE_ID" > /dev/null
+          aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+          echo "Stopped. The game is kept." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Update
+        if: inputs.action == 'update'
+        run: deploy/server.sh run diplomacy-web-update
+
+      - name: Status
+        if: inputs.action == 'status'
+        run: |
+          echo "The server is $STATE" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$STATE" = running ]; then deploy/server.sh wait-for-site; fi

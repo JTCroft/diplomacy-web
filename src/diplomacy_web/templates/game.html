@@ -1,0 +1,86 @@
+{# Shell shared by the current game and past turns: map, top bar, two panels. #}
+{% extends "base.html" %}
+{% import "_board.html" as map %}
+{% block title %}{{ phase }}{% endblock %}
+{% block body_class %}game{% endblock %}
+{% block head %}<script type="module" src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}
+{% block page %}
+<header class="bar">
+  <p class="yours{{ " several" if mine|length > 1 }}"><span class="unseen">You are </span>{% for power in mine %}<span class="you {{ colours[power] }}" title="{{ power|title }}">{{ power[0] }}<span class="rest">{{ power[1:]|lower }}</span></span>{% endfor %}</p>
+  <div class="phase">
+    {% block earlier %}{% endblock %}
+    <div>
+      <h1>{{ phase }}</h1>
+      {% block phase_note %}{% endblock %}
+    </div>
+    {% block later %}{% endblock %}
+  </div>
+  <button class="help-button" popovertarget="help" aria-label="Rule reminders" title="Rule reminders">?</button>
+</header>
+{% include "_help.html" %}
+
+<main class="stage" id="stage">
+  {{ map.draw(board, "Map: " ~ phase, mine, colours) }}
+  <div class="toasts">{% block toasts %}{% endblock %}</div>
+  <p class="readout" id="readout" aria-live="polite" hidden></p>
+  <button class="edge left" data-toggle="menu" aria-controls="menu" aria-expanded="false" aria-label="Game" title="Game">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  {% set orders_label %}{% block orders_label %}{% endblock %}{% endset %}
+  <button class="edge right" data-toggle="orders-panel" aria-controls="orders-panel" aria-expanded="false" aria-label="{{ orders_label }}" title="{{ orders_label }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8v4H8zM8.5 11h7M8.5 15.5h7"/></svg>
+    {% block orders_mark %}{% endblock %}
+  </button>
+</main>
+
+<aside class="panel left" id="menu" aria-label="Game" {{ "data-open" if panel == "game" }} inert>
+  <div class="panel-head">
+    <h2>{{ me.name }}, playing{% for power in mine %} <span class="power {{ colours[power] }}">{{ power|title }}</span>{% endfor %}</h2>
+    <button class="close" data-close aria-label="Close">&times;</button>
+  </div>
+  <div class="panel-body">
+    <section>
+      <h3>Standings</h3>
+      <table>
+        <thead><tr><th>Power</th><th>Player</th><th class="num">Centres</th><th class="num">Units</th></tr></thead>
+        <tbody>
+          {% for row in standings %}
+          <tr><td><span class="power {{ colours[row.power] }}">{{ row.power|title }}</span></td><td>{{ row.name or "Not played" }}{% if row.waiting %} <span class="tag">to submit</span>{% endif %}</td><td class="num">{{ row.centers }}</td><td class="num">{{ row.units }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if totals %}<p class="hint">In total: {% for name, centers in totals %}{{ name }} {{ centers }}{{ ", " if not loop.last }}{% endfor %}.</p>{% endif %}
+      <p class="hint">{{ setup.goal }}</p>
+    </section>
+    {% block menu_extra %}{% endblock %}
+    <section>
+      <h3>Turns</h3>
+      <ul class="turns">
+        <li><a href="{{ url_for('.home') }}" {{ 'aria-current=page' if seq is not defined }}>Current position</a></li>
+        {% for number, label in turn_list %}<li><a href="{{ url_for('.turn', seq=number) }}" {{ 'aria-current=page' if seq is defined and seq == number }}>{{ label }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% block menu_end %}{% endblock %}
+    <section class="foot">
+      {% if request.blueprint == "practice" %}
+      <div class="buttons">
+        <form method="post" action="{{ url_for('solo.restart') }}"><button>New game</button></form>
+        <form method="post" action="{{ url_for('solo.sign_out') }}"><button>Sign out</button></form>
+      </div>
+      <p class="hint">This is a practice game against bots. <a href="{{ url_for('game.home') }}">Go to the homepage</a></p>
+      {% else %}
+      <form class="centred" method="post" action="{{ url_for('entry.sign_out') }}"><button>Sign out</button></form>
+      {% endif %}
+    </section>
+  </div>
+</aside>
+
+<aside class="panel right" id="orders-panel" aria-label="Orders" {% block orders_open %}{% endblock %} inert>
+  <div class="panel-head">
+    <h2>{% block orders_title %}{% endblock %}</h2>
+    <button class="close" data-close aria-label="Close">&times;</button>
+  </div>
+  <div class="panel-body">{% block orders %}{% endblock %}</div>
+</aside>
+<script type="application/json" id="board-data">{{ board_data|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{# Map symbols at text size, for the help. They share the map's glyphs and styles. #}
+{% macro unit(kind, extra="") %}
+<svg class="icon unit {{ extra }}" viewBox="-24 -24 48 48" aria-hidden="true">
+  {% if kind == "A" %}<rect class="token" x="-17" y="-17" width="34" height="34" rx="7"/>{% else %}<circle class="token" r="18.5"/>{% endif %}
+  <use href="#glyph-{{ kind }}" x="-13" y="-13" width="26" height="26"/>
+</svg>
+{% endmacro %}
+
+{% macro center(owned=True) %}
+<svg class="icon center{{ '' if owned else ' unowned' }}" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8"/><circle class="dot" r="3.5"/></svg>
+{% endmacro %}
+
+{% macro line(kind) %}
+<svg class="icon wide order" viewBox="0 0 96 48" aria-hidden="true">
+  {% if kind == "support" %}
+  <path class="support casing" d="M8 24H82"/><path class="support" d="M8 24H82"/><circle class="joint" cx="84" cy="24" r="6"/>
+  {% elif kind == "convoy" %}
+  <path class="convoy casing" d="M8 24H82"/><path class="convoy" d="M8 24H82"/><circle class="joint" cx="84" cy="24" r="6"/>
+  {% else %}
+  <path class="move casing" d="M8 24H76"/><path class="move" d="M8 24H76"/><path class="head" d="M11 0-9-10-4 0-9 10z" transform="translate(80 24)"/>
+  {% if kind == "failed" %}<path class="cross casing" d="M31 15l18 18m0-18l-18 18"/><path class="cross" d="M31 15l18 18m0-18l-18 18"/>{% endif %}
+  {% endif %}
+</svg>
+{% endmacro %}
+
+{% macro ringed(kind) %}
+<svg class="icon order" viewBox="-29 -29 58 58" aria-hidden="true">
+  <circle class="{{ kind }}" r="{{ 25 if kind == 'build' else 26 }}"/>
+  <rect class="token" x="-17" y="-17" width="34" height="34" rx="7"/><use href="#glyph-A" x="-13" y="-13" width="26" height="26"/>
+</svg>
+{% endmacro %}

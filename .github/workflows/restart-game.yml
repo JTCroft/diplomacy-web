@@ -1,0 +1,54 @@
+# Back up the game, then wipe it and start again with the same link.
+# Kept apart from site.yml so it can't be picked by mistake.
+name: Restart game
+
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: Who plays the new game
+        type: choice
+        options:
+          - everyone joins again
+          - same players, new powers
+        default: everyone joins again
+      confirm:
+        description: This ends the current game for everyone. Type WIPE to go ahead
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: site
+
+jobs:
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != WIPE ]; then
+            echo "::error::Nothing was changed. Type WIPE in capitals to confirm."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-2' }}
+          mask-aws-account-id: true
+
+      - name: Find the server
+        run: deploy/server.sh find
+
+      - name: Back up, wipe and restart
+        env:
+          KEEP: ${{ inputs.players == 'same players, new powers' && 'yes' || 'no' }}
+        run: deploy/server.sh run diplomacy-web-restart-game "KeepPlayers=$KEEP"

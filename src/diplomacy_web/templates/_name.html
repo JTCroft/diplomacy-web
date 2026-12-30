@@ -1,0 +1,5 @@
+{% macro name_box(value, length) %}
+<label>Your name
+  <input name="name" value="{{ value }}" maxlength="{{ length }}" pattern="[A-Za-z \-]+" title="Letters A to Z, spaces and hyphens" autocomplete="username" autocapitalize="words" spellcheck="false" required>
+</label>
+{% endmacro %}

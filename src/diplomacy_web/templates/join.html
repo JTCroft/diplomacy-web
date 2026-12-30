@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_name.html" import name_box %}
+{% from "_pin.html" import new_pin %}
+{% block content %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+<section class="card">
+  <h1>Join the game</h1>
+  <p>{{ joined }} of {{ setup.players }} players have joined.</p>
+  {% if setup.players < 7 %}<p>{{ setup.summary }}</p>{% endif %}
+  <p>Set your in-game name and a PIN to sign in on any device.</p>
+  <form method="post">
+    {{ name_box(name, name_length) }}
+    {{ new_pin() }}
+    <button class="primary">Join</button>
+  </form>
+  <p class="hint centred">Already joined? <a href="{{ url_for('game.home') }}">Sign in</a></p>
+</section>
+{% endblock %}

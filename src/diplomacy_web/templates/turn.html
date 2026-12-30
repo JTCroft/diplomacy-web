@@ -1,0 +1,17 @@
+{% extends "game.html" %}
+{% block earlier %}{% if seq > 0 %}<a class="step" href="{{ url_for('.turn', seq=seq - 1) }}" aria-label="Earlier turn" title="Earlier turn">&#8249;</a>{% endif %}{% endblock %}
+{% block later %}<a class="step" href="{{ url_for('.turn', seq=seq + 1) if seq + 1 < turn else url_for('.home') }}" aria-label="Later turn" title="Later turn">&#8250;</a>{% endblock %}
+{% block toasts %}<p class="notice slim">Past turn, before the orders took effect. <a href="{{ url_for('.home') }}">Go to the current position</a></p>{% endblock %}
+{% block orders_label %}How it resolved{% endblock %}
+{% block orders_open %}data-open="wide"{% endblock %}
+{% block orders_title %}How it resolved{% endblock %}
+{% block orders %}
+{% for row in rows %}
+<section>
+  <h3><span class="power {{ colours[row.power] }}">{{ row.power|title }}</span> <small>{{ row.name }}</small></h3>
+  <ul class="results">
+    {% for order in row.orders %}<li>{{ order.text }}{% if order.outcome %} <span class="outcome">{{ order.outcome|join(", ") }}</span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_name.html" import name_box %}
+{% from "_pin.html" import enter_pin %}
+{% block content %}
+{% if g.game %}
+<section class="card">
+  <h1>Sign in</h1>
+  {% if sign_in_error %}<p class="notice bad" role="alert">{{ sign_in_error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('entry.sign_in') }}">
+    {{ name_box(name, name_length) }}
+    {{ enter_pin(name and not code_error) }}
+    <button class="primary">Sign in</button>
+  </form>
+  {% if remembered %}
+  <form class="forget" method="post" action="{{ url_for('entry.forget_name') }}"><button class="plain">Not {{ remembered }}?</button></form>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Join a game</h2>
+  {% if code_error %}<p class="notice bad" role="alert">{{ code_error }}</p>{% endif %}
+  <form class="inline" method="post" action="{{ url_for('entry.enter_code') }}">
+    <label>Game code <input class="code" name="code" maxlength="{{ code_length }}" pattern="[A-Za-z]{{ "{" ~ code_length ~ "}" }}" title="{{ code_length }} letters" autocomplete="off" autocapitalize="characters" spellcheck="false" required {{ "autofocus" if code_error }}></label>
+    <button>Join</button>
+  </form>
+</section>
+{% else %}
+<section class="card">
+  <h1>Start a game</h1>
+  <p>There is no game yet. Start one to get a code to share with the other players.</p>
+  <div class="buttons"><a class="button primary" href="{{ url_for('entry.new_game') }}">Start a game</a></div>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Practice</h2>
+  <p>Play a game on your own against bots.</p>
+  <div class="buttons">
+    <a class="button" href="{{ url_for('solo.sign_in') }}">Continue a game</a>
+    <a class="button" href="{{ url_for('solo.start') }}">Start practice</a>
+  </div>
+</section>
+{% endblock %}

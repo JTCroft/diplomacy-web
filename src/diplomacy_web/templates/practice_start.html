@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_name.html" import name_box %}
+{% from "_pin.html" import new_pin %}
+{% from "_setups.html" import setup_picker %}
+{% block content %}
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+<section class="card">
+  <h1>Start practice</h1>
+  <p>Bots will take the other places. Set your in-game name and a PIN to sign in on any device.</p>
+  <form method="post">
+    {{ name_box(name, name_length) }}
+    {{ new_pin() }}
+    {{ setup_picker(setups, setup_key) }}
+    <button class="primary">Start</button>
+  </form>
+  <p class="hint centred">Already started? <a href="{{ url_for('solo.sign_in') }}">Sign in</a></p>
+</section>
+{% endblock %}

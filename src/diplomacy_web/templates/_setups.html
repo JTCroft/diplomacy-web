@@ -1,0 +1,12 @@
+{# Picks how many play, and explains who gets what. #}
+{% macro setup_picker(setups, chosen) %}
+<label>Players
+  <select name="setup">
+    {% for key, setup in setups.items() %}<option value="{{ key }}"{{ " selected" if key == chosen }}>{{ setup.label }}</option>{% endfor %}
+  </select>
+</label>
+<details class="setups">
+  <summary>Who plays what</summary>
+  <dl>{% for setup in setups.values() %}<dt>{{ setup.label }}</dt><dd>{{ setup.summary }} {{ setup.goal }}</dd>{% endfor %}</dl>
+</details>
+{% endmacro %}

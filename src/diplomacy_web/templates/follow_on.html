@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_setups.html" import setup_picker %}
+{% block content %}
+<section class="card">
+  <h1>Start a new game</h1>
+  {% if config.BOT_NAMES %}
+  <p>The finished game will be replaced for everyone. You keep your name and PIN.</p>
+  {% else %}
+  <p>The finished game will be replaced, so nobody will be able to look back at it here.</p>
+  <p>You keep your name and PIN, and get a new code to share. Everyone else joins again with that code.</p>
+  {% endif %}
+  <form method="post">
+    {% if not config.BOT_NAMES %}{{ setup_picker(setups, setup_key) }}{% endif %}
+    <div class="buttons">
+      <a class="button" href="{{ url_for('game.home') }}">Cancel</a>
+      <button class="primary">Start a new game</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
