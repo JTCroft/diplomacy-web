@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_setups.html" import setup_picker %}
+{% block content %}
+<section class="card">
+  <h1>New practice game</h1>
+  <p>This replaces your current practice game. You keep your name and PIN.</p>
+  <form method="post">
+    {{ setup_picker(setups, setup_key) }}
+    <div class="buttons">
+      <a class="button" href="{{ url_for('practice.home') }}">Cancel</a>
+      <button class="primary">Start</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

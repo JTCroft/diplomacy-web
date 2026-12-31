@@ -14,9 +14,10 @@ CREATE TABLE game (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     token TEXT NOT NULL,
     base_url TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'lobby',   -- lobby, active, finished
+    status TEXT NOT NULL DEFAULT 'lobby',   -- lobby, active, finished, cancelled
     turn INTEGER NOT NULL DEFAULT 0,        -- seq of the phase being played
     state TEXT,                             -- current position
+    starter INTEGER,                        -- player who may cancel it, if not the host
     winners TEXT NOT NULL DEFAULT '[]',     -- powers
     setup TEXT NOT NULL DEFAULT '7'         -- who plays what, see setups.py
 );
@@ -69,11 +70,21 @@ def _update_schema(conn):
     """Add what games made by earlier versions lack."""
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(game)")}
     if columns and "setup" not in columns:
-        try:
-            conn.execute("ALTER TABLE game ADD COLUMN setup TEXT NOT NULL DEFAULT '7'")
-        except sqlite3.OperationalError as error:
-            if "duplicate column" not in str(error):  # Another visit just added it.
-                raise
+        _add_column(conn, "setup TEXT NOT NULL DEFAULT '7'")
+    if columns and "starter" not in columns and _add_column(conn, "starter INTEGER"):
+        conn.execute("UPDATE game SET starter = (SELECT min(id) FROM players)"
+                     " WHERE status = 'lobby'")
+
+
+def _add_column(conn, column):
+    """Returns whether it was added, rather than already there."""
+    try:
+        conn.execute(f"ALTER TABLE game ADD COLUMN {column}")
+    except sqlite3.OperationalError as error:
+        if "duplicate column" not in str(error):  # Another visit just added it.
+            raise
+        return False
+    return True
 
 
 def create(path):
@@ -104,6 +115,11 @@ def draft(path):
         os.link(hidden, path)
     finally:
         delete(hidden)
+
+
+def draft_or_open(path):
+    """For starting a game: a new database, or the one a cancelled game left."""
+    return closing(connect(path)) if Path(path).exists() else draft(path)
 
 
 @contextmanager

@@ -1,4 +1,4 @@
-# Slow Diplomacy
+# Web Diplomacy
 
 A web version of the negotiation game for two to seven players, meant for
 long-running play with friends. There are no deadlines: a turn resolves when
@@ -10,96 +10,32 @@ package.
 ## Running a game
 
 ```bash
-uv run diplomacy-web create-game
 uv run diplomacy-web serve
 ```
 
-`create-game` prints a private link to send to all the players. Each sets a
-name and four-digit PIN; when the last joins, countries are assigned at random
-and play starts. The link ends in a four-letter code, in either case. It is only
-for joining, and stops working then.
+Start a game from the homepage, this only supports one game at a time. Games default 
+to seven players, but common variants for 2-6 players are supported.
 
-The homepage also has a box for the code, so you can send just the address and
-those four letters. Someone who isn't signed in sees three things there: signing
-in, joining with a code, and practice against bots.
+Anyone can start a game if no game is running, if there is a finished game only one 
+of the players can start a new game since the old game is then cleared from the UI 
+(though stored as a backup).
 
-You can skip `create-game`: while there is no game, the homepage lets **anyone who
-opens it** start one and take the first seat. On a public site, run `create-game`
-first so that a stranger can't. Players waiting for the game to start see the code
-and link to pass on.
-
-Once a game has finished, any of its players can start the next one from the site.
-The finished game is backed up and replaced. Whoever starts it keeps their seat;
-everyone else joins again with the new code.
-
-From then on the game is at the site's plain address. Devices stay signed in for
-90 days after their last visit; others are asked for a name and PIN. Names are
-unique, ignoring capitals and extra spaces, and use only the letters A to Z,
-spaces and hyphens. Two players can have the same PIN.
+Players join from a link, or by entering a game code on the homepage, from then on 
+the game is at the site's plain address. Devices stay signed in for 90 days after 
+their last visit; others are asked for a name and PIN.
 
 To try it with phones on your own network, use your computer's address:
 
 ```bash
-uv run diplomacy-web create-game --url http://192.168.1.20:5050
 uv run diplomacy-web serve --host 0.0.0.0
 ```
 
-## Fewer than seven players
-
-Choose the number of players when starting a game on the site, or with
-`create-game --players`. The setups are those under "Alternative way to play" in
-[Wikipedia's article](https://en.wikipedia.org/wiki/Diplomacy_(game)#Alternative_way_to_play).
-
-| `--players` | Who plays what |
-|---|---|
-| `7` | One country each (the default) |
-| `6` | One country each, without Italy |
-| `5` | One country each, without Germany and Italy |
-| `4` | England; Austria and France; Germany and Turkey; Italy and Russia |
-| `3` | Austria, England and Germany; Italy and Russia; France and Turkey |
-| `3-no-italy` | Austria and England; France and Russia; Germany and Turkey |
-| `3-lone-russia` | Russia; England, France and Germany; Austria, Italy and Turkey |
-| `2` | England, France and Russia against Austria, Germany and Turkey, from 1914 |
-
-- Units of countries that aren't played hold. Anyone can support them, and they are
-  disbanded if dislodged.
-- Someone with several countries gives all their orders together, but each country
-  keeps its own supply centres and builds by itself. Their countries are shades of one colour.
-- With two players nobody can enter Italy at first. After autumn 1914 a coin toss
-  gives it to one of them, to play from spring 1915. The first to 24 centres in
-  total wins.
-- With three or four players, the first to 18 centres in total wins. The source
-  doesn't give a number for these. In any game, the last player left also wins.
-
 ## Trying it against bots
 
-**On the site:** *Start practice* on the homepage begins a game against bots.
+*Start practice* on the homepage begins a game against bots.
 Choose a name and PIN as in the real game, then use them to sign in on any device.
 Practice has its own names and sign-in, so the same name can be used in both. Each
-game is a file in `data/practice/`, never backed up. It is removed after 30 days
-without a move, or sooner if there are more than 50. A forgotten practice PIN can't
-be reset; start another game under a different name.
-
-**From the command line**, for playing with other people or testing the bots:
-
-```bash
-uv run diplomacy-web practice
-```
-
-This prints a link to a throwaway game with every seat but one filled by bots. It works on
-this computer and on phones on the same network. Join as a player would, and it
-starts straight away. Bots submit within a second or so,
-so each turn resolves when you submit. The game is in `data/practice.db`, apart
-from the real game, and is never backed up.
-
-| Option | Purpose |
-|---|---|
-| `--restart` | From a second terminal, start the running game again with the same players and new powers |
-| `--new` | Discard the last practice game; otherwise it carries on |
-| `--players 2` | With `--new`, use one of the smaller setups above |
-| `--style random` | Bots give any legal orders, which turns up odd positions |
-| `--bots N` | Fill fewer seats, to test with other people |
-| `--port N` | Use this port, not 5051 or the first free one |
+game is a file in `data/practice/`, never backed up.
 
 The usual `simple` bots head for the nearest centres and support each other, but
 don't negotiate or plan. They agree to a draw when you vote for one, and end the
@@ -179,8 +115,7 @@ Backups hold everyone's pending orders and PIN hashes, so keep the bucket privat
 - After five wrong PINs a name is locked for an hour, and each wrong PIN after
   that doubles the wait, up to a day. Devices already signed in are unaffected,
   and `reset-pin` clears it.
-- The game ends when someone holds 18 centres (see above for fewer players), or all
-  survivors vote for a draw.
+- The game ends when someone holds 18 centres, or all survivors vote for a draw.
   Draw votes are secret and are cleared each time a turn resolves.
 
 ## Hosting

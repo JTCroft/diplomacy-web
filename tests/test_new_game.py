@@ -4,7 +4,7 @@ from contextlib import closing
 
 import pytest
 
-from diplomacy_web import access, backups, db, play, practice
+from diplomacy_web import access, backups, cli, db, play, practice
 from diplomacy_web.app import create_app
 
 NAMES = ["Ann", "Bo", "Cy", "Di", "Ed", "Flo", "Gus"]
@@ -100,6 +100,92 @@ def test_a_game_in_progress_is_safe(path):
     assert play.get_game(conn)["status"] == "active" and play.get_game(conn)["token"] == before
     with pytest.raises(access.GameError):
         play.follow_on(conn, 1, "7")
+
+
+def test_the_starter_can_cancel(path):
+    app = create_app(path)
+    ann, _ = start(app)
+    with closing(db.connect(path)) as conn:
+        old = play.get_game(conn)["token"]
+        bo = app.test_client()
+        bo.post(f"/join/{old}", data={"name": "Bo", "pin": "1234"})
+        assert "Cancel game" not in bo.get("/").text
+        for post in (bo.post, app.test_client().post):
+            assert post("/cancel-game").headers["Location"] == "/"
+        ann.post("/leave")
+        assert len(play.get_players(conn)) == 2, "the starter cancels instead"
+
+        assert "/cancel-game" in ann.get("/").text
+        assert "1 other player has" in ann.get("/cancel-game").text
+        assert play.get_game(conn)["status"] == "lobby", "looking isn't cancelling"
+        ann.post("/cancel-game")
+        for client in (ann, bo, app.test_client()):
+            assert "There is no game yet" in client.get("/").text
+            assert client.get("/status").headers["Location"] == "/"
+            assert client.get(f"/join/{old}").headers["Location"] == "/"
+        assert backups.backup_if_due(path) is None
+
+        assert start(app, "Bo", pin="12")[1].status_code == 400
+        assert play.get_game(conn)["status"] == "cancelled"
+        bo, _ = start(app, "Bo")
+        assert "Cancel game" in bo.get("/").text
+        assert play.get_game(conn)["token"] != old
+        assert start(app, "Cy")[1].headers["Location"] == "/"
+        assert [p["name"] for p in play.get_players(conn)] == ["Bo"]
+
+
+def test_others_can_leave_until_it_starts(path):
+    app = create_app(path)
+    start(app)
+    with closing(db.connect(path)) as conn:
+        code, clients = play.get_game(conn)["token"], {}
+
+        def join(name):
+            clients[name] = app.test_client()
+            clients[name].post(f"/join/{code}", data={"name": name, "pin": "1234"})
+
+        join("Bo")
+        assert "Leave game" in clients["Bo"].get("/").text
+        clients["Bo"].post("/leave")
+        assert "Join a game" in clients["Bo"].get("/").text
+        assert [p["name"] for p in play.get_players(conn)] == ["Ann"]
+        for name in NAMES[1:]:
+            join(name)
+        clients["Bo"].post("/leave")
+        assert len(play.get_players(conn)) == 7 and "Bo, playing" in clients["Bo"].get("/").text
+
+
+def test_practice_while_waiting(path):
+    ann, _ = start(create_app(path))
+    assert "/practice/start" in ann.get("/").text
+    ann.post("/practice/start", data={"name": "Ann", "pin": "1234"})
+    assert "Ann, playing" in ann.get("/practice/").text
+    assert "Cancel game" in ann.get("/").text
+
+
+def test_host_commands_after_cancelling(path, monkeypatch, capsys):
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["diplomacy-web", "--db", str(path), *args])
+        cli.main()
+
+    run("create-game")
+    with closing(db.connect(path)) as conn:
+        assert play.get_game(conn)["starter"] is None, "the host's game isn't a player's to cancel"
+        conn.execute("UPDATE game SET status = 'cancelled'")
+    for command in (["status"], ["restart-game", "--yes"]):
+        with pytest.raises(SystemExit, match="cancelled"):
+            run(*command)
+    run("backup")  # Updating the server does this first.
+    run("create-game", "--players", "3")
+    run("status")
+    assert "0 of 3" in capsys.readouterr().out
+
+
+def test_waiting_games_from_before_can_be_cancelled(path):
+    ann, _ = start(create_app(path))
+    with closing(db.connect(path)) as conn:
+        conn.execute("ALTER TABLE game DROP COLUMN starter")
+    assert "Cancel game" in ann.get("/").text
 
 
 def test_bots_stay_for_the_next_practice_game(path):

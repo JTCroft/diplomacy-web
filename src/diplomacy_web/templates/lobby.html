@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_practice.html" import practice_card %}
 {% block head %}<script type="module" src="{{ url_for('static', filename='play.js') }}"></script>{% endblock %}
 {% block content %}
 <section class="card narrow" id="live" data-status="{{ url_for('.status') }}" data-version="{{ version }}" data-home="{{ url_for('.home') }}">
@@ -11,5 +12,10 @@
     {% for p in players %}<li>{{ p.name }}{{ " (you)" if p.id == g.me.id }}</li>{% endfor %}
     {% for _ in range(setup.players - players|length) %}<li class="empty">Waiting for a player</li>{% endfor %}
   </ol>
+  <div class="buttons">
+    {% if starter %}<a class="button" href="{{ url_for('entry.cancel_game') }}">Cancel game</a>
+    {% else %}<form method="post" action="{{ url_for('entry.leave') }}"><button>Leave game</button></form>{% endif %}
+  </div>
 </section>
+{{ practice_card("Play against bots while you wait. You keep your place in this game.") }}
 {% endblock %}

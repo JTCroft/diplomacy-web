@@ -1,0 +1,10 @@
+{% macro practice_card(text) %}
+<section class="card">
+  <h2>Practice</h2>
+  <p>{{ text }}</p>
+  <div class="buttons">
+    <a class="button" href="{{ url_for('solo.sign_in') }}">Continue a game</a>
+    <a class="button" href="{{ url_for('solo.start') }}">Start practice</a>
+  </div>
+</section>
+{% endmacro %}

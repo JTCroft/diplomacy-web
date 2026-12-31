@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Cancel the game?</h1>
+  <p>{% if others %}{{ others }} other {{ "player has" if others == 1 else "players have" }} joined, and will lose {{ "their place" if others == 1 else "their places" }}. {% endif %}The code and link will stop working, and anyone will be able to start another game.</p>
+  <form method="post">
+    <div class="buttons">
+      <a class="button" href="{{ url_for('game.home') }}">Keep waiting</a>
+      <button class="primary">Cancel game</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -26,13 +26,16 @@ bp = Blueprint("entry", __name__)
 @bp.before_request
 def open_game():
     """Open the database and identify the device before each request."""
-    if not Path(current_app.config["DB_PATH"]).exists():
-        g.conn = g.game = g.me = None
-        return None if request.endpoint in WITHOUT_A_GAME else redirect(url_for("game.home"))
-    g.conn = db.connect(current_app.config["DB_PATH"])
-    g.game = play.get_game(g.conn)
+    g.conn = g.game = g.me = None
+    if Path(current_app.config["DB_PATH"]).exists():
+        g.conn = db.connect(current_app.config["DB_PATH"])
+        g.game = play.get_game(g.conn)
+        if g.game is None:
+            abort(404)
+        if g.game["status"] == "cancelled":
+            g.game = None
     if g.game is None:
-        abort(404)
+        return None if request.endpoint in WITHOUT_A_GAME else redirect(url_for("game.home"))
     g.me, g.renew = access.player_for_device(g.conn, request.cookies.get(COOKIE))
 
 
@@ -109,10 +112,10 @@ def _first_game():
     if request.method == "POST":
         name, path = request.form.get("name", ""), current_app.config["DB_PATH"]
         try:
-            with db.draft(path) as conn:
-                play.create_game(conn, request.url_root, chosen_setup())
-                device = play.join(conn, name, request.form.get("pin"))
-            g.conn = db.connect(path)
+            with db.draft_or_open(path) as conn:
+                device = play.start_game(conn, request.url_root, chosen_setup(), name,
+                                         request.form.get("pin"))
+            g.conn = g.conn or db.connect(path)
             return _signed_in(device)
         except access.GameError as problem:
             error = str(problem)
@@ -169,6 +172,38 @@ def join(invite):
     ), 400 if error else 200
 
 
+# Backing out before the game starts
+
+def _signed_out():
+    response = redirect(url_for("game.home"))
+    response.delete_cookie(COOKIE)
+    g.renew = False
+    return response
+
+
+@bp.post("/leave")
+def leave():
+    if g.me is not None:
+        try:
+            play.leave(g.conn, g.me)
+        except access.GameError:  # The game has just started.
+            return redirect(url_for("game.home"))
+    return _signed_out()
+
+
+@bp.route("/cancel-game", methods=["GET", "POST"])
+def cancel_game():
+    if g.me is None or g.game["status"] != "lobby" or g.game["starter"] != g.me["id"]:
+        return redirect(url_for("game.home"))
+    if request.method == "GET":
+        return render_template("cancel_game.html", others=len(play.get_players(g.conn)) - 1)
+    try:
+        play.cancel(g.conn, g.me)
+    except access.GameError:  # The last player has just joined.
+        return redirect(url_for("game.home"))
+    return _signed_out()
+
+
 # Signing in
 
 @bp.post("/sign-in")
@@ -190,10 +225,7 @@ def forget_name():
 @bp.post("/sign-out")
 def sign_out():
     access.forget_device(g.conn, request.cookies.get(COOKIE))
-    response = redirect(url_for("game.home"))
-    response.delete_cookie(COOKIE)
-    g.renew = False
-    return response
+    return _signed_out()
 
 
 @bp.route("/setup/<setup>", methods=["GET", "POST"])
@@ -212,7 +244,7 @@ def setup(setup):
                            name_length=access.MAX_NAME_LENGTH), 400 if error else 200
 
 
-@bp.get("/<any('sign-in', 'sign-out', 'forget-name', join):_page>")
+@bp.get("/<any('sign-in', 'sign-out', 'forget-name', join, leave):_page>")
 def reopened_form(_page):
     """A form's address reopened from history or a restored tab."""
     return redirect(url_for("game.home"))

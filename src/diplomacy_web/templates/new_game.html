@@ -11,7 +11,10 @@
     {{ name_box(name, name_length) }}
     {{ new_pin() }}
     {{ setup_picker(setups, setup_key) }}
-    <button class="primary">Start</button>
+    <div class="buttons">
+      <a class="button" href="{{ url_for('game.home') }}">Cancel</a>
+      <button class="primary">Start</button>
+    </div>
   </form>
 </section>
 {% endblock %}

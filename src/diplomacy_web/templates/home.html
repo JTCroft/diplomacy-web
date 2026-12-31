@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_name.html" import name_box %}
 {% from "_pin.html" import enter_pin %}
+{% from "_practice.html" import practice_card %}
 {% block content %}
 {% if g.game %}
 <section class="card">
@@ -30,13 +31,6 @@
   <div class="buttons"><a class="button primary" href="{{ url_for('entry.new_game') }}">Start a game</a></div>
 </section>
 {% endif %}
-<section class="card">
-  <h2>Practice</h2>
-  <p>Play a game on your own against bots.</p>
-  <div class="buttons">
-    <a class="button" href="{{ url_for('solo.sign_in') }}">Continue a game</a>
-    <a class="button" href="{{ url_for('solo.start') }}">Start practice</a>
-  </div>
-</section>
+{{ practice_card("Play a game on your own against bots.") }}
 <p class="hint source"><a href="{{ source_url }}">Source code</a></p>
 {% endblock %}

@@ -23,11 +23,30 @@ class Submission:
 
 
 def create_game(conn, base_url, setup=setups.DEFAULT):
-    token = invites.new_code()
+    """Create a game for the host. Raises FileExistsError if there is one already."""
     with transaction(conn):
-        conn.execute("INSERT INTO game (id, token, base_url, setup) VALUES (1, ?, ?, ?)",
-                     (token, base_url.rstrip("/"), _known(setup)))
-        add_log(conn, "Game created")
+        return _create(conn, base_url, setup)
+
+
+def start_game(conn, base_url, setup, raw_name, pin):
+    """Create a game for a player, who takes the first seat; returns a device token."""
+    name, pin_hash = clean_name(raw_name), hash_pin(pin)
+    with transaction(conn):
+        _create(conn, base_url, setup)
+        player_id = _seat(conn, name, pin_hash)
+        conn.execute("UPDATE game SET starter = ?", (player_id,))
+        return remember_device(conn, player_id)
+
+
+def _create(conn, base_url, setup):
+    token, old = invites.new_code(), get_game(conn)
+    if old is not None and old["status"] != "cancelled":
+        raise FileExistsError
+    conn.execute("DELETE FROM game")
+    conn.execute("DELETE FROM log")
+    conn.execute("INSERT INTO game (id, token, base_url, setup) VALUES (1, ?, ?, ?)",
+                 (token, base_url.rstrip("/"), _known(setup)))
+    add_log(conn, "Game created")
     return token
 
 
@@ -82,14 +101,16 @@ def join(conn, raw_name, pin):
             raise GameError("The game has already started.")
         if player_named(conn, name) is not None:
             raise GameError("Someone has already joined with that name.")
-        player_id = conn.execute(
-            "INSERT INTO players (name, name_key, pin_hash) VALUES (?, ?, ?)",
-            (name, name.casefold(), pin_hash),
-        ).lastrowid
-        add_log(conn, f"{name} joined")
+        player_id = _seat(conn, name, pin_hash)
         if len(get_players(conn)) == get_setup(get_game(conn)).players:
             _start(conn)
         return remember_device(conn, player_id)
+
+
+def _seat(conn, name, pin_hash):
+    add_log(conn, f"{name} joined")
+    return conn.execute("INSERT INTO players (name, name_key, pin_hash) VALUES (?, ?, ?)",
+                        (name, name.casefold(), pin_hash)).lastrowid
 
 
 def _start(conn):
@@ -126,6 +147,23 @@ def restart(conn, keep_players=False):
             _start(conn)
         else:
             conn.execute("DELETE FROM players")
+            conn.execute("UPDATE game SET starter = NULL")
+
+
+def replay(conn, player_id, setup, bot_names, bot_pin):
+    """Start one person's practice again, with as many of the bots as the setup needs."""
+    pin_hash = hash_pin(bot_pin)
+    with transaction(conn):
+        _clear(conn)
+        conn.execute("UPDATE game SET setup = ?", (_known(setup),))
+        needed = bot_names[:setups.SETUPS[setup].players - 1]
+        for player in get_players(conn):
+            if player["id"] != player_id and player["name"] not in needed:
+                conn.execute("DELETE FROM players WHERE id = ?", (player["id"],))
+        for name in needed:
+            if player_named(conn, name) is None:
+                _seat(conn, name, pin_hash)
+        _start(conn)
 
 
 def follow_on(conn, player_id, setup, bot_names=()):
@@ -137,7 +175,8 @@ def follow_on(conn, player_id, setup, bot_names=()):
         if get_game(conn)["status"] != "finished":
             raise GameError("The game hasn't finished.")
         _clear(conn)
-        conn.execute("UPDATE game SET token = ?, setup = ?", (invites.new_code(), _known(setup)))
+        conn.execute("UPDATE game SET token = ?, setup = ?, starter = ?",
+                     (invites.new_code(), _known(setup), player_id))
         for player in get_players(conn):
             if player["id"] == player_id:
                 add_log(conn, f"{player['name']} started a new game")
@@ -155,7 +194,29 @@ def remove_player(conn, name):
         if player is None:
             raise GameError(f"There is no player called {name}.")
         conn.execute("DELETE FROM players WHERE id = ?", (player["id"],))
+        conn.execute("UPDATE game SET starter = NULL WHERE starter = ?", (player["id"],))
         add_log(conn, f"{player['name']} was removed by the host")
+
+
+def leave(conn, player):
+    """Give up a seat before the game starts."""
+    with transaction(conn):
+        game = get_game(conn)
+        if game["status"] != "lobby" or game["starter"] == player["id"]:
+            raise GameError("You can't leave this game.")
+        conn.execute("DELETE FROM players WHERE id = ?", (player["id"],))
+        add_log(conn, f"{player['name']} left")
+
+
+def cancel(conn, player):
+    """End a game that hasn't started, for everyone, so another can be started."""
+    with transaction(conn):
+        game = get_game(conn)
+        if game["status"] != "lobby" or game["starter"] != player["id"]:
+            raise GameError("You can't cancel this game.")
+        conn.execute("DELETE FROM players")
+        conn.execute("UPDATE game SET status = 'cancelled', starter = NULL")
+        add_log(conn, f"{player['name']} cancelled the game")
 
 
 def waiting_on(game, players):
@@ -202,7 +263,9 @@ def save_orders(conn, player_id, turn, chosen, submit=False, accepted=()):
             raise GameError("That turn has already been resolved. Here is the current one.")
         state = get_state(game)
         players = get_players(conn)
-        player = next(p for p in players if p["id"] == player_id)
+        player = next((p for p in players if p["id"] == player_id), None)
+        if player is None:
+            raise GameError("You are no longer in this game.")
         slots = order_slots(game, players, player)
         if not slots:
             raise GameError("You have no orders to give this turn.")

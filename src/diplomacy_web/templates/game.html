@@ -64,7 +64,7 @@
     <section class="foot">
       {% if request.blueprint == "practice" %}
       <div class="buttons">
-        <form method="post" action="{{ url_for('solo.restart') }}"><button>New game</button></form>
+        <a class="button" href="{{ url_for('solo.restart') }}">New game</a>
         <form method="post" action="{{ url_for('solo.sign_out') }}"><button>Sign out</button></form>
       </div>
       <p class="hint">This is a practice game against bots. <a href="{{ url_for('game.home') }}">Go to the homepage</a></p>

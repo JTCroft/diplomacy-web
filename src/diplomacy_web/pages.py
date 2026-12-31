@@ -46,6 +46,7 @@ def home():
         return render_template("lobby.html", code=code,
                                link=url_for("entry.join", invite=code, _external=True),
                                players=play.get_players(g.conn),
+                               starter=g.game["starter"] == g.me["id"],
                                setup=play.get_setup(g.game), version=_version())
     return _play_page()
 

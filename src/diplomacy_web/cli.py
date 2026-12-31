@@ -14,10 +14,15 @@ URL_VARIABLE = "DIPLOMACY_URL"
 PRACTICE_PORT = 5051
 
 
-def _open(path):
+def _open(path, even_cancelled=False):
     if not Path(path).exists():
         raise access.GameError(f"No game at {path}. Run create-game first.")
-    return db.connect(path)
+    conn = db.connect(path)
+    if not even_cancelled and play.get_game(conn)["status"] == "cancelled":
+        conn.close()
+        raise access.GameError("The game was cancelled before it started."
+                               " Run create-game for another.")
+    return conn
 
 
 def _site(conn, path=""):
@@ -36,7 +41,7 @@ def _print_links(conn):
 
 def create_game(args):
     try:
-        with db.draft(args.db) as conn:
+        with db.draft_or_open(args.db) as conn:
             play.create_game(conn, args.url, args.players)
     except FileExistsError:
         raise access.GameError(f"{args.db} already holds a game. Use --db with another path"
@@ -89,7 +94,7 @@ def remove_player(args):
 
 
 def backup(args):
-    _open(args.db).close()
+    _open(args.db, even_cancelled=True).close()
     print(f"Saved {backups.make_backup(args.db)}")
     for name in backups.send_offsite(args.db):
         print(f"Sent {name} to S3")
@@ -103,6 +108,8 @@ def _summary(path):
         return "missing or damaged"
     with closing(db.connect(path)) as conn:
         game, players = play.get_game(conn), play.get_players(conn)
+        if game["status"] == "cancelled":
+            return "cancelled before it started"
         if game["status"] == "lobby":
             return f"not started, {len(players)} of {play.get_setup(game).players} joined"
         submitted = sum(p["submitted"] for p in players)
@@ -132,6 +139,7 @@ def restore(args):
 
 
 def restart_game(args):
+    _open(args.db).close()
     print(f"Now: {_summary(args.db)}")
     if not args.yes and input("Wipe this game and start again? [y/N] ").lower() != "y":
         raise access.GameError("Nothing was changed.")

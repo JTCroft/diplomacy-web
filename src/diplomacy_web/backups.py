@@ -122,7 +122,7 @@ def backup_if_due(db_path):
     if not Path(db_path).exists():
         return None
     with closing(db.connect(db_path)) as conn:
-        if conn.execute("SELECT status FROM game").fetchone()["status"] == "lobby":
+        if conn.execute("SELECT status FROM game").fetchone()["status"] in ("lobby", "cancelled"):
             return None
     existing = list_backups(db_path)
     if existing:

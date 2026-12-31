@@ -6,7 +6,7 @@ from contextlib import closing
 
 import pytest
 
-from diplomacy_web import access, bots, db, engine, play, practice, solo
+from diplomacy_web import access, bots, db, engine, play, practice, setups, solo
 from diplomacy_web.app import create_app
 
 PHASES = 12
@@ -128,6 +128,29 @@ def test_new_game_keeps_the_sign_in(app, real):
         assert play.get_game(conn)["turn"] == 0
     assert "Ann, playing" in client.get("/practice/").text
     visitor(app, page="sign-in")
+
+
+def test_new_game_can_change_the_players(app, real):
+    client = visitor(app)
+    assert 'href="/practice/restart"' in client.get("/practice/").text
+    with closing(db.connect(path_for(real))) as conn:
+        me = person(conn)["id"]
+        submit(conn, client, {})
+        assert '<option value="7" selected' in client.get("/practice/restart").text
+        assert play.get_game(conn)["turn"] == 1, "looking isn't starting"
+        client.post("/practice/restart", data={"setup": "9"})
+        assert play.get_game(conn)["turn"] == 1
+        for setup in ("2", "3-lone-russia", "3", "7"):
+            client.post("/practice/restart", data={"setup": setup})
+            game, players = play.get_game(conn), play.get_players(conn)
+            assert (game["setup"], game["status"], game["turn"]) == (setup, "active", 0)
+            assert len(players) == setups.SETUPS[setup].players
+            assert person(conn)["id"] == me
+            submit(conn, client, {})
+            assert play.get_game(conn)["turn"] == 1, "the bots play on"
+            assert f'<option value="{setup}" selected' in client.get("/practice/restart").text
+    stranger = app.test_client()
+    assert stranger.get("/practice/restart").headers["Location"] == "/practice/sign-in"
 
 
 def test_cookie_is_renewed(app, real):

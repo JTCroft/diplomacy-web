@@ -236,6 +236,8 @@ async function poll() {
   if (document.hidden) return;
   try {
     const response = await fetch(live.dataset.status);
+    // Signed out here, or the game was cancelled.
+    if (response.redirected && !hasBoard) location.replace(live.dataset.home);
     if (!response.ok || response.redirected) return;
     const { version } = await response.json();
     if (version === live.dataset.version) return;

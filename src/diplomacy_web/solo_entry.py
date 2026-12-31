@@ -2,7 +2,7 @@
 
 from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
 
-from . import access, entry, play, setups, solo
+from . import access, entry, play, practice, setups, solo
 
 COOKIE = "practice"
 SIGN_IN_ERROR = (
@@ -79,15 +79,23 @@ def sign_out():
     return response
 
 
-@bp.post("/restart")
+@bp.route("/restart", methods=["GET", "POST"])
 def restart():
-    """Deal new powers for a new game, keeping the name, PIN and devices."""
-    if open_game():
-        play.restart(g.conn, keep_players=True)
+    """Choose and start another game, keeping the name, PIN and devices."""
+    if not open_game():
+        return redirect(url_for("solo.sign_in"))
+    current = play.get_game(g.conn)["setup"]
+    if request.method == "GET":
+        return render_template("practice_restart.html", setups=setups.SETUPS, setup_key=current)
+    try:
+        play.replay(g.conn, g.me["id"], entry.chosen_setup(current),
+                    practice.BOT_NAMES, practice.BOT_PIN)
+    except access.GameError:
+        pass  # Not a number of players the form offers.
     return redirect(url_for("practice.home"))
 
 
-@bp.get("/<any('sign-out', restart):_page>")
+@bp.get("/<any('sign-out'):_page>")
 def reopened_form(_page):
     """A form's address reopened from history or a restored tab."""
     return redirect(url_for("practice.home"))
