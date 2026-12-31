@@ -39,8 +39,7 @@ game is a file in `data/practice/`, never backed up.
 
 The usual `simple` bots head for the nearest centres and support each other, but
 don't negotiate or plan. They agree to a draw when you vote for one, and end the
-game if you are knocked out. To see a bot's side, sign in as `Bot Ada` (or another
-name from the standings) with PIN `0000`.
+game if you are knocked out.
 
 ## Host commands
 
