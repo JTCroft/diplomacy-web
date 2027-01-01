@@ -7,10 +7,10 @@ symbols are ours (see _board.html and style.css).
 from functools import lru_cache
 from xml.dom import minidom
 
-from . import engine
+from . import engine, wings
 
 SIZE = (1835, 1360)
-OUTLINE_SHIFT = "translate(-195 -170)"
+OUTLINE_OFFSET = (195, 170)
 # Offsets from the file's symbol corners to their centres.
 UNIT_CENTRE = 20
 CENTER_CENTRE = 10
@@ -71,7 +71,7 @@ def _geometry():
         provinces.append({
             "loc": loc if known else "", "name": engine.place(loc) if known else "",
             "kind": _KINDS.get(path.getAttribute("class"), "closed"),
-            "outline": path.getAttribute("d"),
+            "outline": wings.extend(loc, path.getAttribute("d"), OUTLINE_OFFSET),
         })
     spots = {}
     for node in _elements(document, "jdipNS:PROVINCE"):
@@ -124,7 +124,8 @@ def view(state):
     tokens = [(unit["x"], unit["y"]) for unit in units]
     centers = list(geometry["centers"].values())
     return {
-        "size": SIZE, "shift": OUTLINE_SHIFT, "units": units,
+        "size": SIZE, "wing": wings.WIDTH, "units": units,
+        "shift": f"translate({-OUTLINE_OFFSET[0]} {-OUTLINE_OFFSET[1]})",
         "labels": [_clear_label(label, tokens, centers) for label in geometry["labels"]],
         "provinces": [p | {"owner": owners.get(p["loc"]) if p["kind"] == "land" else None}
                       for p in geometry["provinces"]],

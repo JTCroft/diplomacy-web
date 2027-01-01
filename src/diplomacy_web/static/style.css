@@ -7,8 +7,11 @@
   --good: #6fc08a; --bad: #f08372; --focus: #f0c75e;
   /* Panels and anything else floating over the map. */
   --glass: #1c1d20b8; --glass-section: #30333899; --glass-blur: blur(14px) saturate(1.2);
-  --bar-height: 3rem; --badge-height: 2rem; --panel-width: 23.5rem;
+  --bar-height: 3rem; --badge-height: 2rem; --panel-width: 23.5rem; --gap: .5rem; --side: var(--gap);
+  --box-height: calc(100dvh - var(--bar-height) - 2 * var(--gap) - env(safe-area-inset-bottom));
+  --fade: .2s; /* Keep FADE_MS in moves.js the same. */
 }
+@media (prefers-reduced-motion: reduce) { :root { --fade: 0s; } }
 .austria { --base: #e8604f; } .england { --base: #6c8cf5; } .france { --base: #55cbe6; }
 .germany { --base: #d9935a; } .italy { --base: #62c274; } .russia { --base: #c79bea; } .turkey { --base: #ecd055; }
 .austria, .england, .france, .germany, .italy, .russia, .turkey { --c: var(--base); }
@@ -75,7 +78,7 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 
 /* Game: bar over a full-window map */
 .game { height: 100dvh; overflow: hidden; display: grid; grid-template-rows: var(--bar-height) minmax(0, 1fr); }
-.bar { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: .5rem; padding: 0 .6rem; background: var(--bar); border-bottom: 1px solid var(--line); }
+.bar { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: .5rem; padding: 0 .6rem; background: var(--bar); border-bottom: 1px solid var(--line); }
 .bar h1 { font-size: 1.05rem; margin: 0; text-align: center; }
 .bar small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.2; text-align: center; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -88,9 +91,11 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
   .several .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .power { white-space: nowrap; }
+/* As wide as its longest title, so the arrows stay put from turn to turn. */
 .phase { display: flex; align-items: center; gap: .35rem; }
+.phase > div { width: 17rem; }
 .step { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; font-size: 1.6rem; line-height: 1; text-decoration: none; border-radius: 6px; }
-.step:hover { background: var(--control); }
+:is(a, button).step:hover { background: var(--control); }
 
 .stage { position: relative; overflow: hidden; background: var(--sea); }
 #board { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
@@ -99,7 +104,9 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .welcome { border-left: 6px solid var(--c); }
 .welcome strong { color: var(--c); font-size: 1.25rem; }
 .toasts .notice, .readout { box-shadow: 0 4px 16px #0008; }
-.readout { position: absolute; bottom: calc(.9rem + env(safe-area-inset-bottom)); left: 50%; translate: -50%; margin: 0; padding: .35rem .8rem; max-width: calc(100% - 1.5rem); border: 1px solid var(--line); border-radius: 6px; pointer-events: none; }
+.readout { position: absolute; bottom: calc(.9rem + env(safe-area-inset-bottom)); left: 50%; translate: -50%; margin: 0; padding: .35rem .8rem; width: max-content; max-width: calc(100% - 1.5rem); border: 1px solid var(--line); border-radius: 6px; pointer-events: none; }
+/* Confirms a move just made on the map. */
+.readout.announcing { border-color: var(--focus); font-weight: 600; }
 /* Tabs on the screen's edges that open the panels, which then cover them. */
 .edge { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 3rem; height: 3.5rem; padding: 0; box-shadow: 0 4px 16px #0008; }
 .edge.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
@@ -113,9 +120,8 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 /* Rule reminders, dropping down from the top bar */
 .help-button { justify-self: end; width: var(--badge-height); height: var(--badge-height); padding: 0; border: 2.5px solid var(--control); border-radius: 99px; background: none; color: var(--control); font-size: 1.25rem; font-weight: 800; line-height: 1; }
 .help-button:hover { background: none; border-color: var(--muted); color: var(--muted); }
-.help { position: fixed; inset: calc(var(--bar-height) + .5rem) .5rem auto auto; width: min(27rem, calc(100% - 1rem)); max-height: calc(100dvh - var(--bar-height) - 1rem - env(safe-area-inset-bottom)); margin: 0; padding: 0; overflow: hidden; color: inherit; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 32px #000a; }
-.help:popover-open { display: flex; flex-direction: column; }
-.help-body { overflow-y: auto; overscroll-behavior: contain; padding: .9rem 1rem .3rem; }
+.help { left: auto; right: var(--side); margin-inline: 0; padding: 0; color: inherit; }
+.help:popover-open { display: flex; flex-direction: column; animation: appear var(--fade); }
 .help-body h3 { margin-bottom: .3rem; }
 .help-body ol, .help-body ul { margin: 0 0 .9rem; padding-left: 1.2rem; }
 .help-body li { margin-bottom: .25rem; }
@@ -131,24 +137,72 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 /* Panels */
 .panel, .toasts .notice, .readout, .edge, .help { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 @media (prefers-reduced-transparency: reduce) { :root { --glass: var(--bar); --glass-section: var(--section); --glass-blur: none; } }
-.panel { position: fixed; z-index: 2; top: var(--bar-height); bottom: 0; width: min(var(--panel-width), 100%); display: flex; flex-direction: column; visibility: hidden; }
-.panel.left { left: 0; border-right: 1px solid var(--line); transform: translateX(-100%); }
-.panel.right { right: 0; border-left: 1px solid var(--line); transform: translateX(100%); }
-.panel.open { transform: none; visibility: visible; box-shadow: 0 0 28px #0009; }
+.panel, .help { position: fixed; top: calc(var(--bar-height) + var(--gap)); bottom: calc(var(--gap) + env(safe-area-inset-bottom)); height: fit-content; max-height: var(--box-height); margin-block: auto; width: min(var(--panel-width), 100% - 2 * var(--gap)); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 32px #000a; }
+.panel { z-index: 2; display: flex; flex-direction: column; visibility: hidden; }
+.panel.left { left: var(--side); transform: translateX(calc(-100% - 2 * var(--gap))); }
+.panel.right { right: var(--side); transform: translateX(calc(100% + 2 * var(--gap))); }
+.panel.right:not(.single) { height: var(--box-height); }
+.panel.open { transform: none; visibility: visible; }
+/* Hide the tab that a box opened from. */
+body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) .edge.right { opacity: 0; pointer-events: none; }
+/* With room to spare, the boxes are attached to the sides as their tabs are. */
+@media (min-width: 40.01rem) {
+  :root { --side: 0px; }
+  .panel.left { border-left: 0; border-radius: 0 14px 14px 0; }
+  .panel.right, .help { border-right: 0; border-radius: 14px 0 0 14px; }
+  body:has(.panel.right.open) .edge.right { opacity: 0; pointer-events: none; }
+}
 /* Visible at once when opening, so a control inside can take focus. */
 .ready .panel { transition: transform .22s ease-out, visibility 0s .22s; }
 .ready .panel.open { transition: transform .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ready .panel, .ready .panel.open { transition: none; } }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .6rem .6rem 1rem; border-bottom: 1px solid var(--line); }
 .close { padding: 0; width: 2.25rem; height: 2.25rem; font-size: 1.4rem; line-height: 1; background: none; border-color: transparent; }
-.panel-body { flex: 1; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: .75rem .75rem calc(.75rem + env(safe-area-inset-bottom)); }
-.panel section, .slot { background: var(--glass-section); border: 1px solid var(--line); border-radius: 8px; padding: .8rem; margin-bottom: .6rem; }
-.panel section > :last-child { margin-bottom: 0; }
+/* Safari gives a box no height for its text with a plain `flex: 1`. */
+.panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: .75rem; }
+.panel section, .help section, .slot { background: var(--glass-section); border: 1px solid var(--line); border-radius: 8px; padding: .8rem; margin-bottom: .6rem; }
+.panel section > :last-child, .help section > :last-child { margin-bottom: 0; }
 .slot { padding-top: .6rem; }
 .country { margin: .9rem 0 .4rem; }
 .slot legend { float: left; width: 100%; margin-bottom: .4rem; }
 .slot legend + * { clear: both; }
-.slot:focus-within { border-color: #6b7078; }
+/* A unit's name, which finds it on the map. */
+.locate { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .15rem 0; background: none; border: 0; font-weight: inherit; text-align: left; }
+.locate svg { width: 1.05rem; fill: none; stroke: #50545c; stroke-width: 2; stroke-linecap: round; }
+.locate:hover svg { stroke: var(--muted); }
+/* Showing only the units still without orders. */
+.filter { position: relative; display: grid; place-items: center; margin-left: auto; width: 2.25rem; height: 2.25rem; padding: 0; }
+.filter svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.filter[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #141517; }
+.filter:disabled { cursor: default; }
+.filter:disabled svg { opacity: .45; }
+.panel:not(.single) .slot.given, .panel:not(.single) .own:not(:has(.slot:not(.given))) { display: none; }
+.panel:not(.single) .slot.chosen { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+/* Opened from a unit on the map: that unit's order alone. */
+.panel:not(.single) .for-one, .only .for-one, .single .slot:not(.chosen), .single .country,
+.single:not(.only) .notice, .single:not(.only) .actions:not(.for-one), .single form ~ section { display: none; }
+.panel.placing { transition: none; }
+.single:not(.only) .panel-head { display: none; }
+.single .panel-body { padding: .8rem; }
+.single .panel-body { position: relative; }
+/* The unit's name, between the buttons for the ones before and after it. */
+.steps { position: absolute; top: .55rem; left: .5rem; right: .5rem; display: flex; justify-content: space-between; pointer-events: none; }
+.steps .step { width: 2.5rem; height: 2.5rem; padding: 0; background: none; border: 0; pointer-events: auto; }
+.single:not(.only) .locate { position: relative; justify-content: center; width: calc(100% - 4.8rem); height: 2rem; margin: 0 auto .1rem; padding: 0 1.5rem; line-height: 1.15; text-align: center; text-wrap: balance; }
+.single:not(.only) .locate svg { position: absolute; right: 0; }
+.single .slot { padding: 0; margin: 0 0 .8rem; background: none; border: 0; box-shadow: none; }
+.single .actions { position: static; margin: 0; padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* On a phone every box rises from the bottom, where a thumb can reach, and one unit's
+   card grows into the full list. Both tabs are joined together on the right. */
+@media (max-width: 40rem) {
+  .panel.left, .panel.right, .help { left: var(--gap); right: var(--gap); width: auto; height: var(--box-height); }
+  .panel { top: auto; margin-block: 0; }
+  .panel.right.single { height: fit-content; max-height: 60dvh; }
+  .panel.left:not(.open), .panel.right:not(.open) { transform: translateY(calc(100% + 3rem)); }
+  .edge.left { left: auto; right: 0; margin-top: -3.5rem; border: 1px solid var(--line); border-width: 1px 0 0 1px; border-radius: 10px 0 0; }
+  .edge.right { border-radius: 0 0 0 10px; box-shadow: 0 10px 12px -4px #0008; }
+  body:has(.panel.open:not(.single)) .edge { opacity: 0; pointer-events: none; }
+}
 .segments { display: flex; clear: both; overflow: hidden; background: var(--control); border: 1px solid var(--line); border-radius: 8px; }
 .segments button { flex: 1 1 auto; min-height: 2.5rem; padding: .3rem; background: none; border: 0; border-radius: 0; font-size: .85rem; line-height: 1.15; white-space: nowrap; }
 .segments [value="Move by convoy"] { flex-basis: 4.4rem; white-space: normal; }
@@ -158,6 +212,14 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .segments [aria-pressed=true], .segments [aria-pressed=true]:hover { background: #dcdee1; color: #17181a; }
 .segments [value=""][aria-pressed=true] { background: #4a4e56; color: var(--ink); }
 .segments :disabled { opacity: .45; cursor: default; }
+.tally { float: right; color: var(--muted); font-size: .875rem; font-weight: 400; }
+.centre { display: grid; grid-template-columns: 1fr calc(12rem + 2px); align-items: center; gap: .6rem; clear: both; }
+.centre + .centre { margin-top: .5rem; }
+.centre .segments { justify-self: start; }
+/* A width, as Safari leaves flex-basis out of the row's size and cuts buttons off. */
+.centre .segments button { flex: none; width: 4rem; white-space: normal; }
+.centre .segments:has(:nth-child(4)) button { width: 3rem; }
+@media (max-width: 22rem) { .centre { grid-template-columns: 1fr; gap: .2rem; } }
 .segments :focus-visible { outline-offset: -3px; }
 .segments [aria-pressed=true]:not([value=""]):focus-visible { outline-color: #17181a; }
 .helpers { margin-top: .6rem; font-size: .875rem; }
@@ -171,12 +233,14 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .helpers :disabled:hover { background: var(--control); }
 .helpers :disabled::before { content: none; }
 .helpers .mismatch { margin: 0; color: var(--focus); }
-.actions { position: sticky; bottom: calc(-.75rem - env(safe-area-inset-bottom)); display: flex; gap: .5rem; margin: 0 -.75rem .6rem; padding: .75rem; background: #1c1d2066; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-top: 1px solid var(--line); }
+.actions { position: sticky; bottom: -.75rem; display: flex; gap: .5rem; margin: 0 -.75rem .6rem; padding: .75rem; background: #1c1d2066; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-top: 1px solid var(--line); }
 .actions button { flex: 1; padding-inline: .4rem; }
+.actions.for-one button { flex: 1 1 auto; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; }
 th { color: var(--muted); font-weight: 500; font-size: .85rem; }
 th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px solid var(--line); }
 .num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
+.num + .num { padding-left: .6rem; }
 .tag { white-space: nowrap; font-size: .8rem; color: var(--focus); }
 .power::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .4em; border-radius: 3px; background: var(--c); }
 .turns, .log, .results { list-style: none; margin: 0; padding: 0; }
@@ -190,6 +254,14 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 .outcome { color: var(--bad); font-weight: 600; }
 
 /* Map */
+.haze { position: absolute; top: 0; bottom: 0; overflow: hidden; pointer-events: none; }
+.haze.left { left: 0; --away: to left; }
+.haze.right { right: 0; --away: to right; }
+.haze i { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(var(--away), #0000 var(--from), #000 var(--to)); mask-image: linear-gradient(var(--away), #0000 var(--from), #000 var(--to)); }
+.haze i:nth-child(1) { --from: 0rem; --to: 2rem; -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); }
+.haze i:nth-child(2) { --from: 1rem; --to: 4rem; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.haze i:nth-child(3) { --from: 2.5rem; --to: 7rem; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+.haze i:nth-child(4) { --from: 5rem; --to: 11rem; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .sea { fill: var(--sea); }
 .province { stroke: var(--border); stroke-width: 2.5; stroke-linejoin: round; }
 .province.sea { stroke: #34383e; stroke-width: 1.5; }
@@ -198,12 +270,14 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 .province.owned { fill: var(--territory); }
 @media (hover: hover) { .province[data-loc]:hover { filter: brightness(1.18); } }
 .labels { fill: #c3c7cd; font: 600 17px system-ui, sans-serif; letter-spacing: .06em; text-anchor: middle; pointer-events: none; }
-.fades, .centers, .order { pointer-events: none; }
-.fade-from { stop-color: var(--sea); }
-.fade-to { stop-color: var(--sea); stop-opacity: 0; }
+.centers, .order { pointer-events: none; }
 .center circle { fill: #17181a; stroke: var(--c, #a9adb4); stroke-width: 2.5; }
 .center .dot { fill: var(--c, #a9adb4); stroke: none; }
 .unit { cursor: pointer; }
+.tappable { cursor: pointer; pointer-events: visiblePainted; }
+.arrow-reach { fill: none; stroke: transparent; stroke-width: 36; stroke-linecap: round; cursor: pointer; pointer-events: stroke; }
+.reach { fill: none; pointer-events: all; } /* Easier to hit with a finger. */
+.movable { cursor: grab; }
 .token { fill: var(--c); stroke: #101113; stroke-width: 2.5; }
 .unit use, .order use { fill: #141517; }
 .unit.mine .token { stroke: #fff; stroke-width: 3.5; }
@@ -223,11 +297,32 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 .order .token { fill: var(--c); stroke: #101113; stroke-width: 2.5; }
 .order .cross { stroke: var(--bad); stroke-width: 5; }
 .order .cross.casing { stroke: #0d0e10; stroke-width: 9; }
+/* Choosing where a unit moves */
+.province { transition: fill var(--fade); }
+.stage .order { transition: opacity var(--fade); }
+.toasts, .edge { transition: opacity var(--fade), visibility var(--fade); }
+.aiming .toasts, .aiming:not(.from-card) .edge { opacity: 0; visibility: hidden; }
+.aiming .province:not(.reachable) { fill: #1d2023; filter: none; }
+.aiming .province.owned:not(.reachable) { fill: color-mix(in srgb, var(--territory) 38%, #2b2d31); }
+.aiming .province.land:not(.owned, .reachable) { fill: #33363b; }
+.aiming .province.sea.reachable { fill: #2b3a47; }
+.aiming .order { opacity: .5; }
+.target { fill: #fff; fill-opacity: .06; stroke: var(--focus); stroke-opacity: .75; stroke-width: 3; stroke-linejoin: round; pointer-events: none; transition: fill-opacity var(--fade), opacity var(--fade); animation: appear var(--fade); }
+.target.leaving { opacity: 0; }
+@keyframes appear { from { opacity: 0; } }
+.ping { fill: var(--focus); fill-opacity: .35; stroke: var(--focus); stroke-width: 4; opacity: 0; pointer-events: none; animation: ping .7s .35s ease-out; }
+@keyframes ping { from { opacity: 1; } to { opacity: 0; transform: scale(3.2); } }
+@media (prefers-reduced-motion: reduce) { .ping { r: 34px; } @keyframes ping { from { opacity: 1; } } }
+.target.by-convoy { stroke-dasharray: 12 8; }
+.target.pointed { fill: var(--focus); fill-opacity: .25; stroke-opacity: 1; }
+.unit.moving .token { stroke: var(--focus); stroke-width: 6; }
+.ghost { pointer-events: none; opacity: .9; }
 .failed .move, .failed .support, .failed .convoy { stroke-opacity: .6; }
 
 @media (max-width: 560px) {
   .bar { gap: .2rem; padding: 0 .35rem; }
-  .bar h1 { font-size: .85rem; line-height: 1.1; }
+  .bar h1 { font-size: .85rem; line-height: 1.1; text-wrap: balance; }
+  .phase > div { width: 8.6rem; }
   .bar small { font-size: .72rem; line-height: 1.1; }
   .step { width: 1.8rem; }
 }

@@ -8,12 +8,12 @@
 <header class="bar">
   <p class="yours{{ " several" if mine|length > 1 }}"><span class="unseen">You are </span>{% for power in mine %}<span class="you {{ colours[power] }}" title="{{ power|title }}">{{ power[0] }}<span class="rest">{{ power[1:]|lower }}</span></span>{% endfor %}</p>
   <div class="phase">
-    {% block earlier %}{% endblock %}
+    {% block earlier %}<span class="step"></span>{% endblock %}
     <div>
       <h1>{{ phase }}</h1>
       {% block phase_note %}{% endblock %}
     </div>
-    {% block later %}{% endblock %}
+    {% block later %}<span class="step"></span>{% endblock %}
   </div>
   <button class="help-button" popovertarget="help" aria-label="Rule reminders" title="Rule reminders">?</button>
 </header>
@@ -79,6 +79,7 @@
 <aside class="panel right" id="orders-panel" aria-label="Orders" {% block orders_open %}{% endblock %} inert>
   <div class="panel-head">
     <h2>{% block orders_title %}{% endblock %}</h2>
+    {% block orders_tools %}{% endblock %}
     <button class="close" data-close aria-label="Close">&times;</button>
   </div>
   <div class="panel-body">{% block orders %}{% endblock %}</div>

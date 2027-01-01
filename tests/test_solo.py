@@ -68,6 +68,20 @@ def test_playing_from_the_homepage(app, real):
     assert real.read_bytes() == before
 
 
+def test_orders_only_open_by_themselves_when_needed(app, real):
+    def opens(page):
+        return "data-open" in page.split('id="orders-panel"')[1].split(">")[0]
+
+    client = visitor(app)
+    assert not opens(client.get("/practice/").text)
+    with closing(db.connect(path_for(real))) as conn:
+        unsure = client.post("/practice/orders", data={"action": "submit", "turn": 0})
+        assert opens(unsure.text), "orders are missing, so it asks"
+        submit(conn, client, {})
+    assert opens(client.get("/practice/turns/0").text), "how it resolved"
+    assert not opens(client.get("/practice/").text)
+
+
 def test_signing_in_on_another_device(app, real):
     laptop = visitor(app)
     phone = visitor(app, " aNN ", page="sign-in")

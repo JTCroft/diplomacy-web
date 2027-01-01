@@ -155,6 +155,9 @@ def test_builds_belong_to_each_country(table):
     slots = {slot["key"]: slot["label"] for slot in game.slots(owner)}
     assert slots == {"AUSTRIA-0": "Disband 1 (Austria)", "FRANCE-0": "Build 1 (France)",
                      "FRANCE-1": "Build 2 (France)"}
+    page = game.clients[owner].get("/").text
+    assert page.count('class="slot builds"') == 1, "a country's builds are chosen together"
+    assert all(f'name="order-{key}"' in page for key in slots)
     assert game.submit(owner, {"AUSTRIA-0": "A VIE D", "FRANCE-0": "A PAR B",
                                "FRANCE-1": "F PAR B"}).status_code == 400
     assert game.submit(owner, {"AUSTRIA-0": "A VIE D", "FRANCE-0": "A PAR B",

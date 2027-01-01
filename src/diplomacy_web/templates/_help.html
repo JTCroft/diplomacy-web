@@ -5,87 +5,109 @@
     <h2 id="help-title">Rule reminders</h2>
     <button class="close" popovertarget="help" popovertargetaction="hide" aria-label="Close">&times;</button>
   </div>
-  <div class="help-body">
-    <h3>Basics</h3>
-    <p>Diplomacy is a strategy board game where players use their <strong>armies</strong> {{ icon.unit("A") }} and <strong>fleets</strong> {{ icon.unit("F") }} (their units) to control territory and contest other players' forces.</p>
+  <div class="panel-body help-body">
+    <section>
+      <h3>Basics</h3>
+      <p>Diplomacy is a strategy board game where players use their <strong>armies</strong> {{ icon.unit("A") }} and <strong>fleets</strong> {{ icon.unit("F") }} (their units) to control territory and contest other players' forces.</p>
 
-    <p>Controlling <strong>supply centres</strong> {{ icon.center() }} is how a player expands their forces and ultimately wins: {% if setup.joint_target %}the first to hold {{ setup.joint_target }} across all their countries{% else %}the first to hold 18{% endif %} at the end of an autumn wins the game.</p>
+      <p>Controlling <strong>supply centres</strong> {{ icon.center() }} is how a player expands their forces and ultimately wins: {% if setup.joint_target %}the first to hold {{ setup.joint_target }} across all their countries{% else %}the first to hold 18{% endif %} at the end of an autumn wins the game.</p>
+    </section>
 
-    <h3>Setup</h3>
-    <p>A map of Europe and the surrounding seas is divided into territories. Armies can occupy any land territory except Switzerland. Fleets can occupy coastal and sea territories.</p>
+    <section>
+      <h3>Setup</h3>
+      <p>A map of Europe and the surrounding seas is divided into territories. Armies can occupy any land territory except Switzerland. Fleets can occupy coastal and sea territories.</p>
 
-    <p>Each territory can only be occupied by a single army or fleet at a time, or may be empty.</p>
+      <p>Each territory can only be occupied by a single army or fleet at a time, or may be empty.</p>
 
-    <p>Some of the land territories contain supply centres. Controlling more of them allows you to expand your forces, and if you lose control of them you may be forced to disband some of your armies or fleets.</p>
+      <p>Some of the land territories contain supply centres. Controlling more of them allows you to expand your forces, and if you lose control of them you may be forced to disband some of your armies or fleets.</p>
+    </section>
 
-    <h3>Players</h3>
-    {% if setup.players == 7 %}<p>Seven players play as the Great Powers, each starting with their own territories, supply centres, armies and fleets.</p>
-    {% else %}<p>{{ setup.players }} players share out the Great Powers, each of which starts with its own territories, supply centres, armies and fleets. {{ setup.summary }}</p>
-    {% if setup.players < 5 %}<p>Each country keeps its own supply centres, and builds or disbands according to those alone.</p>{% endif %}{% endif %}
+    <section>
+      <h3>Players</h3>
+      {% if setup.players == 7 %}<p>Seven players play as the Great Powers, each starting with their own territories, supply centres, armies and fleets.</p>
+      {% else %}<p>{{ setup.players }} players share out the Great Powers, each of which starts with its own territories, supply centres, armies and fleets. {{ setup.summary }}</p>
+      {% if setup.players < 5 %}<p>Each country keeps its own supply centres, and builds or disbands according to those alone.</p>{% endif %}{% endif %}
 
-    <p>Deciding what your forces will do at each stage of the game is how you expand your territory, and alliances with other players can help.</p>
+      <p>Deciding what your forces will do at each stage of the game is how you expand your territory, and alliances with other players can help.</p>
+    </section>
 
-    <h3>Moving</h3>
-    <p>Each unit gets one order per turn: hold its position, move, or support another unit. Fleets at sea can also convoy an army.</p>
+    <section>
+      <h3>Moving</h3>
+      <p>Each unit gets one order per turn: hold its position, move, or support another unit. Fleets at sea can also convoy an army.</p>
 
-    <p>Units can only move to an adjacent territory, one that shares a border with their own. The only exception is an army travelling by convoy.</p>
+      <p>Units can only move to an adjacent territory, one that shares a border with their own. The only exception is an army travelling by convoy.</p>
+    </section>
 
-    <h3>The year</h3>
-    <p>Each game year is a sequence of turns, and then the cycle repeats.</p>
-    <ol>
-      <li><strong>Spring:</strong> armies and fleets move, then any dislodged units retreat.</li>
-      <li><strong>Autumn:</strong> armies and fleets move, then any dislodged units retreat. Each occupied supply centre then belongs to the player occupying it, and empty ones keep their owner.</li>
-      <li><strong>Winter:</strong> players with more supply centres than units can build, and players with fewer must disband.</li>
-    </ol>
+    <section>
+      <h3>The year</h3>
+      <p>Each game year is a sequence of turns, and then the cycle repeats.</p>
+      <ol>
+        <li><strong>Spring:</strong> armies and fleets move, then any dislodged units retreat.</li>
+        <li><strong>Autumn:</strong> armies and fleets move, then any dislodged units retreat. Each occupied supply centre then belongs to the player occupying it, and empty ones keep their owner.</li>
+        <li><strong>Winter:</strong> players with more supply centres than units can build, and players with fewer must disband.</li>
+      </ol>
+    </section>
 
-    <h3>Attacking and supporting</h3>
-    <p>If you move into a territory that another player's unit is defending, or is also trying to enter, you need support from other units to give you a numerical advantage. Otherwise your attack will fail.</p>
+    <section>
+      <h3>Attacking and supporting</h3>
+      <p>If you move into a territory that another player's unit is defending, or is also trying to enter, you need support from other units to give you a numerical advantage. Otherwise your attack will fail.</p>
 
-    <p>Any unit that would be able to move into a territory may support another unit's attack on it, or support the unit defending it. The attacking unit and each of its supporters count as one, as do the defending unit and each of its supporters. The attack only succeeds if it has the greater number. If the numbers are equal, nobody moves in.</p>
+      <p>Any unit that would be able to move into a territory may support another unit's attack on it, or support the unit defending it. The attacking unit and each of its supporters count as one, as do the defending unit and each of its supporters. The attack only succeeds if it has the greater number. If the numbers are equal, nobody moves in.</p>
 
-    <p>Support is not guaranteed. If a supporting unit is itself attacked, its support does not count. The exception is an attack from the territory its support is aimed at, which only stops the support if it dislodges the unit.</p>
+      <p>Support is not guaranteed. If a supporting unit is itself attacked, its support does not count. The exception is an attack from the territory its support is aimed at, which only stops the support if it dislodges the unit.</p>
+    </section>
 
-    <h3>Coasts and fleets</h3>
-    <ul>
-      <li>Armies stay on land. Fleets use seas and coastal territories.</li>
-      <li>A fleet moves between coastal territories only along a coast they share.</li>
-      <li>Spain, St Petersburg and Bulgaria have two coasts. A fleet is on one of them, and can only leave from that one. It still fills the whole territory.</li>
-      <li>Support into those three counts for either coast.</li>
-      <li>Kiel and Constantinople have one coast, so fleets can pass through.</li>
-    </ul>
+    <section>
+      <h3>Coasts and fleets</h3>
+      <ul>
+        <li>Armies stay on land. Fleets use seas and coastal territories.</li>
+        <li>A fleet moves between coastal territories only along a coast they share.</li>
+        <li>Spain, St Petersburg and Bulgaria have two coasts. A fleet is on one of them, and can only leave from that one. It still fills the whole territory.</li>
+        <li>Support into those three counts for either coast.</li>
+        <li>Kiel and Constantinople have one coast, so fleets can pass through.</li>
+      </ul>
+    </section>
 
-    <h3>Convoys</h3>
-    <ul>
-      <li>Fleets at sea can carry an army from coast to coast. The army and every fleet in the chain need matching orders.</li>
-      <li>If a fleet in the chain is dislodged, the army stays put.</li>
-    </ul>
+    <section>
+      <h3>Convoys</h3>
+      <ul>
+        <li>Fleets at sea can carry an army from coast to coast. The army and every fleet in the chain need matching orders.</li>
+        <li>If a fleet in the chain is dislodged, the army stays put.</li>
+      </ul>
+    </section>
 
-    <h3>Retreats</h3>
-    <ul>
-      <li>A unit is dislodged when an attack on its territory succeeds. It must retreat to an empty adjacent territory, or disband.</li>
-      <li>It can't go where its attacker came from, or where equal attacks left a territory empty that turn.</li>
-      <li>Units retreating to the same place are all disbanded.</li>
-    </ul>
+    <section>
+      <h3>Retreats</h3>
+      <ul>
+        <li>A unit is dislodged when an attack on its territory succeeds. It must retreat to an empty adjacent territory, or disband.</li>
+        <li>It can't go where its attacker came from, or where equal attacks left a territory empty that turn.</li>
+        <li>Units retreating to the same place are all disbanded.</li>
+      </ul>
+    </section>
 
-    <h3>Builds and disbands</h3>
-    <ul>
-      <li>These only happen in winter, to bring your number of units into line with your supply centres.</li>
-      <li>Build only in your home centres (the supply centres you started with) that are empty and still yours, one unit in each.</li>
-      <li>Passing through a supply centre in spring doesn't capture it. Be there at the end of autumn.</li>
-    </ul>
+    <section>
+      <h3>Builds and disbands</h3>
+      <ul>
+        <li>These only happen in winter, to bring your number of units into line with your supply centres.</li>
+        <li>Build only in your home centres (the supply centres you started with) that are empty and still yours, one unit in each.</li>
+        <li>Passing through a supply centre in spring doesn't capture it. Be there at the end of autumn.</li>
+      </ul>
+    </section>
 
-    <h3>On the map</h3>
-    <ul class="key">
-      <li>{{ icon.unit("A", "mine") }} Your units have a white outline</li>
-      <li>{{ icon.unit("A", "dislodged") }} Dislodged unit</li>
-      <li>{{ icon.center() }} Supply centre, in its owner's colour</li>
-      <li>{{ icon.center(owned=False) }} Supply centre nobody owns yet</li>
-      <li>{{ icon.line("move") }} Move or retreat</li>
-      <li>{{ icon.line("support") }} Support</li>
-      <li>{{ icon.line("convoy") }} Convoy</li>
-      <li>{{ icon.line("failed") }} Order that failed</li>
-      <li>{{ icon.ringed("hold") }} Hold</li>
-      <li>{{ icon.ringed("build") }} Build</li>
-    </ul>
+    <section>
+      <h3>On the map</h3>
+      <ul class="key">
+        <li>{{ icon.unit("A", "mine") }} Your units have a white outline</li>
+        <li>{{ icon.unit("A", "dislodged") }} Dislodged unit</li>
+        <li>{{ icon.center() }} Supply centre, in its owner's colour</li>
+        <li>{{ icon.center(owned=False) }} Supply centre nobody owns yet</li>
+        <li>{{ icon.line("move") }} Move or retreat</li>
+        <li>{{ icon.line("support") }} Support</li>
+        <li>{{ icon.line("convoy") }} Convoy</li>
+        <li>{{ icon.line("failed") }} Order that failed</li>
+        <li>{{ icon.ringed("hold") }} Hold</li>
+        <li>{{ icon.ringed("build") }} Build</li>
+      </ul>
+    </section>
   </div>
 </div>

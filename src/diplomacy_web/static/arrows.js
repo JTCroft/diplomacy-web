@@ -27,7 +27,7 @@ function parse(order) {
 
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const spot = (loc, which = "unit") => data.spots[loc]?.[which];
+export const spot = (loc, which = "unit") => data.spots[loc]?.[which];
 
 function control(a, b) {
   const [x, y] = lerp(a, b, 0.5);
@@ -115,20 +115,36 @@ function drawOrder(order, power, results, coasts) {
   return group;
 }
 
-export function drawOrders(ordersByPower, results = {}) {
+// Let an arrow be tapped in place of its unit. Returns a wider area that also counts.
+function makeTappable(group, order) {
+  const unit = order.split(" ")[1].slice(0, 3);
+  group.classList.add("tappable");
+  group.dataset.orderOf = unit;
+  const d = group.querySelector("path").getAttribute("d");
+  const reach = make("path", { class: "arrow-reach", d });
+  reach.dataset.orderOf = unit;
+  return reach;
+}
+
+// Orders still being prepared are `tappable`.
+export function drawOrders(ordersByPower, results = {}, tappable = false) {
   // Rings and lines sit below the units; marks that cover a unit go above.
   const under = document.getElementById("arrows-under");
   const over = document.getElementById("arrows");
   under.replaceChildren();
   over.replaceChildren();
   const coasts = coastsChosen(ordersByPower);
+  const reaches = [];
   for (const [power, orders] of Object.entries(ordersByPower)) {
     for (const order of orders) {
       if (!order || order === "WAIVE") continue;
       const group = drawOrder(order, power, results, coasts);
-      if (group) (/ [DB]$/.test(order) ? over : under).append(group);
+      if (!group) continue;
+      (/ [DB]$/.test(order) ? over : under).append(group);
+      if (tappable && / [-RSC] /.test(order)) reaches.push(makeTappable(group, order));
     }
   }
+  under.prepend(...reaches); // Below every line, so the line itself is what counts.
 }
 
 drawOrders(data.orders, data.results);

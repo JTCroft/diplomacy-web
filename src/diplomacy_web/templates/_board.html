@@ -1,28 +1,22 @@
 {# The map, with units but no orders: board.js draws those. #}
 {# `mine` lists the viewer's countries; `colours` has a style for every country. #}
 {% macro draw(board, title, mine, colours) %}
+{% set full = board.size[0] + 2 * board.wing %}
 <svg id="board" viewBox="0 0 {{ board.size[0] }} {{ board.size[1] }}" role="group" aria-label="{{ title }}">
   <defs>
     <symbol id="glyph-A" viewBox="-12 -12 24 24"><path d="M-8 1.5h16l2 3.2-2.2 3.3H-7.8L-10 4.7zM-4.5-4h7.5l1.5 4.5h-10.5zM3.5-3.5 11-5v1.8L4-1.5z"/></symbol>
     <symbol id="glyph-F" viewBox="-12 -12 24 24"><path d="M-10 3.5h20L7 8.5H-7zM-1-10v12h-7.5zM1-7.5 8 2H1z"/></symbol>
-    <clipPath id="frame"><rect width="{{ board.size[0] }}" height="{{ board.size[1] }}"/></clipPath>
-    <linearGradient id="fade"><stop offset="0" class="fade-from"/><stop offset="1" class="fade-to"/></linearGradient>
+    <clipPath id="frame"><rect x="-{{ board.wing }}" width="{{ full }}" height="{{ board.size[1] }}"/></clipPath>
   </defs>
   <g id="camera">
     <g clip-path="url(#frame)">
-      <rect class="sea" width="{{ board.size[0] }}" height="{{ board.size[1] }}"/>
+      <rect class="sea" x="-{{ board.wing }}" width="{{ full }}" height="{{ board.size[1] }}"/>
       <g transform="{{ board.shift }}">
         {% for p in board.provinces %}
         <path class="province {{ p.kind }}{{ ' owned ' ~ colours[p.owner] if p.owner }}" d="{{ p.outline }}"{% if p.loc %} data-loc="{{ p.loc }}" data-name="{{ p.name }}"{% if p.owner %} data-owner="{{ p.owner|title }}"{% endif %}{% endif %}/>
         {% endfor %}
       </g>
-      {# Fade the four edges into the window, so the map has no hard border. #}
-      <g class="fades" fill="url(#fade)">
-        <rect width="70" height="{{ board.size[1] }}"/>
-        <rect width="70" height="{{ board.size[1] }}" transform="translate({{ board.size[0] }} {{ board.size[1] }}) rotate(180)"/>
-        <rect width="50" height="{{ board.size[0] }}" transform="translate({{ board.size[0] }} 0) rotate(90)"/>
-        <rect width="50" height="{{ board.size[0] }}" transform="translate(0 {{ board.size[1] }}) rotate(-90)"/>
-      </g>
+      <g id="targets" transform="{{ board.shift }}"></g>
       <g class="labels">
         {% for l in board.labels %}<text x="{{ l.x }}" y="{{ l.y }}"{% if l.transform %} transform="{{ l.transform }}"{% endif %}>{{ l.text }}</text>{% endfor %}
       </g>
@@ -34,6 +28,7 @@
     <g id="units">
       {% for u in board.units %}
       <g class="unit {{ colours[u.power] }}{{ ' mine' if u.power in mine }}{{ ' dislodged' if u.dislodged }}" transform="translate({{ u.x }} {{ u.y }})" data-unit="{{ u.loc }}" data-label="{{ u.power|title }}: {{ u.label }}{{ ', dislodged' if u.dislodged }}">
+        {% if u.power in mine %}<circle class="reach" r="30"/>{% endif %}
         {% if u.kind == "A" %}<rect class="token" x="-17" y="-17" width="34" height="34" rx="7"/>{% else %}<circle class="token" r="18.5"/>{% endif %}
         <use href="#glyph-{{ u.kind }}" x="-13" y="-13" width="26" height="26"/>
       </g>
@@ -42,4 +37,6 @@
     <g id="arrows"></g>
   </g>
 </svg>
+{# Blurs whatever shows past the map's sides, more and more with distance. #}
+{% for side in ("left", "right") %}<div class="haze {{ side }}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>{% endfor %}
 {% endmacro %}
