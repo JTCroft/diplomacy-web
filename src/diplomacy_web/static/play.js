@@ -6,6 +6,7 @@ import { suggest } from "./helpers.js";
 const POLL_MS = 3000;
 const POLL_TIMEOUT_MS = 10000;
 const RESIZE_MS = 220;
+const SLIDE_MS = 260;
 const WELCOMED = "welcomed"; // Where the game last welcomed to is kept.
 const PHONE = window.matchMedia("(max-width: 40rem)"); // As in style.css.
 const RESIZES = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -100,8 +101,23 @@ function buildSlot(fieldset, slot, onChange) {
   function draw(path, start = 0) {
     choicesIn(fieldset).slice(start).forEach((control) => control.remove());
     input.value = "";
+    const add = (control, depth, options) => {
+      // One of two menus, which a unit's card has side by side.
+      if (depth && options.some((o) => o.path.length > 2)) control.classList.add("half");
+      control.setAttribute("aria-label", `${slot.label}, choice ${depth + 1}`);
+      fieldset.append(control);
+    };
     for (let depth = start; ; depth++) {
-      if (depth && !path[depth - 1]) return;
+      if (depth && !path[depth - 1]) {
+        // A menu that depends on an empty one shows from the start, but waits for it.
+        const later = matching(path.slice(0, depth - 1)).filter((o) => o.path.length > depth);
+        if (depth > 1 && later.length) {
+          const waiting = menu([], "", "Choose…");
+          waiting.disabled = true;
+          add(waiting, depth, later);
+        }
+        return;
+      }
       const options = matching(path.slice(0, depth));
       const steps = [...new Set(options.map((o) => o.path[depth]).filter(Boolean))];
       if (!steps.length) {
@@ -117,10 +133,7 @@ function buildSlot(fieldset, slot, onChange) {
       };
       const control = depth || listed
         ? menu(steps, value, depth ? "Choose…" : NO_ORDER, pick) : buttonRow(steps, value, pick);
-      // One of two menus, which a unit's card has side by side.
-      if (depth && options.some((o) => o.path.length > 2)) control.classList.add("half");
-      control.setAttribute("aria-label", `${slot.label}, choice ${depth + 1}`);
-      fieldset.append(control);
+      add(control, depth, options);
     }
   }
 
@@ -256,7 +269,10 @@ if (data) {
   let resizing = null;
   const resize = (change) => {
     const open = panel.matches(".open");
-    const box = () => ({ top: panel.offsetTop, height: panel.offsetHeight });
+    const box = () => { // To a fraction of a pixel, or it would shift as it finished.
+      const { top, marginTop, height } = getComputedStyle(panel);
+      return { top: parseFloat(top) + parseFloat(marginTop), height: parseFloat(height) };
+    };
     const before = box();
     resizing?.cancel(); // Or it would hide the new height.
     panel.classList.toggle("placing", !open);
@@ -265,7 +281,8 @@ if (data) {
     panel.classList.remove("placing");
     if (open && before.height !== after.height && RESIZES.matches) {
       const at = ({ top, height }) =>
-        ({ top: `${top}px`, marginBlock: 0, height: `${height}px`, maxHeight: `${height}px` });
+        ({ ...!PHONE.matches && { top: `${top}px` }, // A phone's boxes hang from the bottom.
+          marginBlock: 0, height: `${height}px`, maxHeight: `${height}px` });
       resizing = panel.animate([at(before), at(after)], { duration: RESIZE_MS, easing: "ease-out" });
     }
     return after.height;
@@ -330,8 +347,9 @@ if (data) {
     button.title = "Show on the map";
     const name = document.createElement("span");
     name.textContent = label;
-    button.innerHTML = unitIcon(label.startsWith("Fleet") ? "F" : "A") + LOCATE_ICON;
-    button.firstChild.after(name);
+    button.innerHTML = '<span class="names"><span class="title">'
+      + `${unitIcon(label.startsWith("Fleet") ? "F" : "A")}</span></span>${LOCATE_ICON}`;
+    button.querySelector(".title").append(name);
     button.addEventListener("click", () => {
       locate(fieldsets[key], unit);
       flash(unit);
@@ -339,13 +357,38 @@ if (data) {
     fieldsets[key].querySelector("legend").replaceChildren(button);
   }
   // Go through the units one card at a time, and round again.
+  // Stepping to another unit slides its name in from that side, pushing the last one out.
+  let endSlide = () => {};
+  const slideName = (from, to, way) => {
+    endSlide();
+    if (!RESIZES.matches || from === to) return;
+    const names = to.querySelector(".names");
+    const title = names.firstChild;
+    const leaving = from.querySelector(".title").cloneNode(true);
+    leaving.ariaHidden = "true";
+    names.append(leaving);
+    names.classList.add("sliding");
+    const slide = (element, start, end) => element.animate(
+      { translate: [`${start * 100}%`, `${end * 100}%`] },
+      { duration: SLIDE_MS, easing: "ease-out" });
+    const slides = [slide(title, way, 0), slide(leaving, 0, -way)];
+    endSlide = () => {
+      slides.forEach((animation) => animation.cancel());
+      leaving.remove();
+      names.classList.remove("sliding");
+      endSlide = () => {};
+    };
+    slides[0].onfinish = endSlide;
+  };
   const located = slots.filter(({ key }) => unitOf(key)).map(({ key }) => key);
   for (const button of panel.querySelectorAll("[data-step]")) {
     button.hidden = located.length < 2;
     button.addEventListener("click", () => {
-      const at = located.indexOf(chosen.dataset.slot) + Number(button.dataset.step);
-      const key = located.at(at % located.length);
+      const way = Number(button.dataset.step);
+      const key = located.at((located.indexOf(chosen.dataset.slot) + way) % located.length);
+      const last = chosen;
       locate(fieldsets[key], unitOf(key));
+      slideName(last, fieldsets[key], way);
     });
   }
   // Turns itself off once every unit has an order.

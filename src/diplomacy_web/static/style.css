@@ -43,6 +43,7 @@ button:hover { background: #3e4147; }
 .primary:hover { background: #fff; }
 label { display: block; margin-bottom: .75rem; font-weight: 600; }
 input:not([type=radio]), select { display: block; width: 100%; margin-top: .35rem; padding: .5rem .6rem; font: inherit; font-size: 1rem; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 6px; }
+select:disabled { opacity: .45; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { font-weight: 600; padding: 0; }
 .notice { margin: 0 0 .75rem; padding: .6rem .8rem; background: var(--section); border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 6px; }
@@ -193,6 +194,7 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 /* A unit's name, which finds it on the map. */
 .locate { display: flex; align-items: center; gap: .45rem; width: calc(100% + 1rem); margin-inline: -.5rem; padding: .15rem .5rem; background: none; border: 0; font-weight: inherit; text-align: left; }
 .locate svg { flex: none; }
+.title { display: flex; align-items: center; gap: .45rem; }
 .locate .kind { width: 1.4rem; fill: currentColor; }
 .locate svg:last-child { width: 1.05rem; margin-left: auto; fill: none; stroke: #50545c; stroke-width: 2; stroke-linecap: round; }
 .locate:hover svg:last-child { stroke: var(--muted); }
@@ -226,12 +228,17 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 #show-all .mark { top: -.25rem; left: -.25rem; }
 .single:not(.only) .locate { position: relative; justify-content: center; width: calc(100% - 7.5rem); height: 2rem; margin: 0 0 .1rem 2.4rem; padding: 0 1.9rem 0 .4rem; line-height: 1.15; text-align: center; text-wrap: balance; }
 .single:not(.only) .locate svg:last-child { position: absolute; right: .5rem; }
+.single:not(.only) .names { flex: 1; align-self: stretch; display: grid; min-width: 0; }
+.single:not(.only) .title { grid-area: 1 / 1; align-self: center; justify-content: center; }
+.names.sliding { overflow: hidden; -webkit-mask-image: var(--fade-edges); mask-image: var(--fade-edges); --fade-edges: linear-gradient(to right, #0000, #000 1.5rem calc(100% - 1.5rem), #0000); }
 .single .slot { padding: 0; margin: 0 0 .8rem; background: none; border: 0; box-shadow: none; }
 .single:not(.only) .slot { margin: 0; }
 /* A set height, as phones draw menus taller than computers do. */
 .single select.choice { height: 2.25rem; padding-block: 0; }
-.single .half { display: inline-block; width: calc(50% - .25rem); vertical-align: top; text-overflow: ellipsis; }
-.single .half + .half { margin-left: .5rem; }
+/* Drawn apart, or Safari leaves the gap between two menus showing in the one replacing them. */
+select.choice { will-change: transform; }
+.half { display: inline-block; width: calc(50% - .25rem); vertical-align: top; text-overflow: ellipsis; }
+.half + .half { margin-left: .5rem; }
 /* On a phone every box rises from the bottom, where a thumb can reach, and one unit's
    card grows into the full list. Both tabs are joined together on the right. */
 @media (max-width: 40rem) {
@@ -241,6 +248,9 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
   /* One unit's card reads upwards from its name, so as it grows from the bottom of the
      screen the choices already made stay under the thumb. */
   .single:not(.only) .panel-body { padding: .9rem .8rem .5rem; }
+  /* Held to the bottom at its full height, so it stays still while the box resizes. */
+  .panel.single:not(.only) { justify-content: flex-end; }
+  .single:not(.only) .panel-body { flex: none; max-height: calc(60dvh - 2px); }
   .single:not(.only) .slot.chosen { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6rem; padding-bottom: 3rem; }
   .single:not(.only) .slot > * { grid-column: 1 / -1; }
   /* Safari puts a legend first whatever its row. */
