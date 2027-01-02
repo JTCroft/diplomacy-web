@@ -101,6 +101,7 @@
   {% endif %}
   </div>
   {% endfor %}
+  <template id="warning-icon">{{ icon.warning() }}</template>
   <script type="application/json" id="slots">{{ slots|tojson }}</script>
   <noscript><p class="notice bad">Choosing orders needs JavaScript.</p></noscript>
 

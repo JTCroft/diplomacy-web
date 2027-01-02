@@ -354,7 +354,8 @@ select.choice { will-change: transform; }
 .helpers :disabled { opacity: .45; cursor: default; }
 .helpers :disabled:hover { background: var(--control); }
 .helpers :disabled::before { content: none; }
-.helpers .mismatch { margin: 0; color: var(--focus); }
+.helpers .mismatch { display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--focus); }
+.mismatch svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* On a phone each kind of helper is one line, scrolling sideways and fading out beside its
    label. The labels share a column as wide as the longest. */
 @media (max-width: 40rem) {

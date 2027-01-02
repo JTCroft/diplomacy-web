@@ -162,9 +162,11 @@ function drawHelpers(fieldset, { groups, warning }, give) {
   const box = document.createElement("div");
   box.className = "helpers";
   if (warning) {
-    const note = document.createElement("p");
+    const note = document.createElement("div");
     note.className = "mismatch";
-    note.textContent = warning;
+    const text = document.createElement("div");
+    text.textContent = warning;
+    note.append(document.getElementById("warning-icon").content.cloneNode(true), text);
     box.append(note);
   }
   for (const { label, items } of groups) {
