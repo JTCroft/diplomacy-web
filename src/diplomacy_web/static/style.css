@@ -51,8 +51,20 @@ legend { font-weight: 600; padding: 0; }
 .notice.bad { border-left-color: var(--bad); }
 .notice.good { border-left-color: var(--good); }
 
+/* The starting map behind the pages outside a game, as tall as the window and centred.
+   The colours are those of the map while choosing a move. */
+.backdrop { position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: 100lvh; overflow: hidden; background: #1d2023; pointer-events: none; }
+.backdrop #board { position: absolute; left: 50%; translate: -50%; width: auto; aspect-ratio: 1835 / 1360; }
+.backdrop .token { fill: color-mix(in srgb, var(--c) 38%, #2b2d31); }
+.backdrop .center circle { stroke: color-mix(in srgb, var(--c, #a9adb4) 38%, #2b2d31); }
+.backdrop .center .dot { fill: color-mix(in srgb, var(--c, #a9adb4) 38%, #2b2d31); }
+.backdrop .labels { opacity: .3; }
+
 /* Joining and signing in */
-body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0; }
+body:not(.game) { position: relative; display: grid; align-content: center; min-height: 100dvh; }
+body:not(.game) main { position: relative; width: 100%; max-width: 26rem; margin: 0 auto; padding: 2.5rem 1rem 1.5rem; }
+/* Darkens the map behind the menus, fading out around them. */
+body:not(.game) main::before { content: ""; position: absolute; z-index: -1; inset: 2rem 1.5rem; background: #0008; border-radius: 2rem; box-shadow: 0 0 4rem 2.5rem #0008; }
 .card { background: var(--section); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; margin-bottom: 1rem; }
 .card form > .primary { display: block; margin-left: auto; }
 .centred { text-align: center; }
@@ -66,6 +78,8 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .links > :only-child { flex: none; }
 .links > :only-child .labelled { padding-inline: .9rem; }
 .source { text-align: center; }
+/* At the foot of the page, with room kept for it below the menus. */
+.corner { position: absolute; left: calc(.75rem + env(safe-area-inset-left)); bottom: calc(.5rem + env(safe-area-inset-bottom)); margin: 0; }
 .button { padding: .5rem .9rem; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
 .button:hover { background: #3e4147; }
 .labelled { display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; padding-inline: .15rem; white-space: nowrap; }
@@ -73,8 +87,11 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .button.primary { background: #dcdee1; border-color: #dcdee1; color: #17181a; }
 .button.primary:hover { background: #fff; }
 .setups { margin-bottom: .75rem; }
+.setups dl { height: 11rem; margin: 0; padding-top: .6rem; overflow-y: auto; overscroll-behavior: contain; }
+.setups.moving dl { overflow: hidden; }
 .setups dt { font-weight: 600; }
 .setups dd { margin: 0 0 .6rem; color: var(--muted); font-size: .9rem; }
+.setups dd:last-child { margin-bottom: 1.3rem; } /* Room to scroll the last heading to the top. */
 .invite { text-align: center; }
 .invite a { padding-left: .15em; font-size: 2rem; font-weight: 700; letter-spacing: .15em; }
 .share { margin-bottom: 1rem; }
@@ -418,9 +435,9 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 .stage .order { transition: opacity var(--fade); }
 .toasts, .edge, .continue { transition: opacity var(--fade), visibility var(--fade); }
 .aiming .toasts, .aiming:not(.from-card) .edge { opacity: 0; visibility: hidden; }
-.aiming .province:not(.reachable) { fill: #1d2023; filter: none; }
-.aiming .province.owned:not(.reachable) { fill: color-mix(in srgb, var(--territory) 38%, #2b2d31); }
-.aiming .province.land:not(.owned, .reachable) { fill: #33363b; }
+:is(.aiming, .backdrop) .province:not(.reachable) { fill: #1d2023; filter: none; }
+:is(.aiming, .backdrop) .province.owned:not(.reachable) { fill: color-mix(in srgb, var(--territory) 38%, #2b2d31); }
+:is(.aiming, .backdrop) .province.land:not(.owned, .reachable) { fill: #33363b; }
 .aiming .province.sea.reachable { fill: #2b3a47; }
 .aiming .order { opacity: .5; }
 .target { fill: #fff; fill-opacity: .06; stroke: var(--focus); stroke-opacity: .75; stroke-width: 3; stroke-linejoin: round; pointer-events: none; transition: fill-opacity var(--fade), opacity var(--fade); animation: appear var(--fade); }

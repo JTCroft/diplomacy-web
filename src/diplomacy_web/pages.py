@@ -7,7 +7,7 @@ import json
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, url_for
 
-from . import access, board, engine, entry, history, play, report, setups, solo, solo_entry
+from . import access, board, engine, entry, history, palette, play, report, setups, solo, solo_entry
 
 PRACTICE = "practice"
 
@@ -114,26 +114,14 @@ def _totals(state, players):
 
 
 def _by_shade(powers):
-    """A player's countries, starting with the one whose colour they all take.
-
-    Germany's orange is too near Austria's red to be shaded. A country that joins
-    late goes last, so the others keep their shades.
-    """
-    late = play.get_setup(g.game).late
-    return sorted(powers, key=lambda power: (power == late, power == "GERMANY"))
+    return palette.by_shade(powers, play.get_setup(g.game))
 
 
 def _colours(state, players):
-    """{country: style classes}, with each player's countries in shades of one colour."""
+    """{country: style classes} for this game."""
     setup = play.get_setup(g.game)
-    colours = {power: f"{power.lower()} unplayed" for power in engine.POWERS}
-    for player in players:
-        mine = _by_shade(play.powers(player))
-        colours |= {power: f"{mine[0].lower()} shade-{number}" if number else mine[0].lower()
-                    for number, power in enumerate(mine)}
-    if setup.late and not play.first_year_over(setup, state):
-        colours[setup.late] = f"{setup.late.lower()} unplayed"
-    return colours
+    return palette.colours(setup, [play.powers(p) for p in players if play.powers(p)],
+                           early=not play.first_year_over(setup, state))
 
 
 def _shared(state, players):

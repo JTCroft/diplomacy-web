@@ -17,8 +17,8 @@ const unitIcon = (kind) => '<svg class="kind" viewBox="0 0 24 24" aria-hidden="t
   + `<use href="#glyph-${kind}"/></svg>`;
 let edited = false;
 
-// The lobby shares this file but has no board.
-const hasBoard = Boolean(document.getElementById("board"));
+// The lobby shares this file but only has a picture of the board.
+const hasBoard = Boolean(document.getElementById("stage"));
 const { drawOrders } = hasBoard ? await import("./arrows.js") : {};
 const { announce, flash, openPanel, settle, showUnit } = hasBoard ? await import("./board.js") : {};
 const { enableMoves, showChoices, unitOf } = hasBoard ? await import("./moves.js") : {};

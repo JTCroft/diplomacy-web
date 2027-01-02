@@ -4,7 +4,7 @@ from datetime import datetime
 
 from flask import Flask, g, request
 
-from . import db, entry, invites, pages, setups, solo_entry
+from . import backdrop, db, entry, invites, pages, setups, solo_entry
 
 MAX_REQUEST_BYTES = 64 * 1024
 # The AGPL licence means offering the source to everyone who uses the site.
@@ -23,7 +23,7 @@ def create_app(db_path=None, bot_names=()):
     app.register_blueprint(solo_entry.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(pages.bp, name=pages.PRACTICE, url_prefix="/practice")
-    app.jinja_env.globals["source_url"] = SOURCE_URL
+    app.jinja_env.globals |= {"source_url": SOURCE_URL, "backdrop": backdrop}
     app.add_template_filter(lambda at: datetime.fromtimestamp(at).strftime("%-d %b, %H:%M"),
                             "when")
     app.add_template_filter(setups.names, "countries")

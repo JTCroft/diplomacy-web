@@ -21,13 +21,13 @@
         {% for l in board.labels %}<text x="{{ l.x }}" y="{{ l.y }}"{% if l.transform %} transform="{{ l.transform }}"{% endif %}>{{ l.text }}</text>{% endfor %}
       </g>
       <g class="centers">
-        {% for c in board.centers %}<g class="center {{ colours[c.owner] if c.owner }}" transform="translate({{ c.x }} {{ c.y }})"><circle r="8"/><circle class="dot" r="3.5"/></g>{% endfor %}
+        {% for c in board.centers %}<g class="center {{ colours[c.owner] if c.owner }}"{% if c.owner %} data-power="{{ c.owner }}"{% endif %} transform="translate({{ c.x }} {{ c.y }})"><circle r="8"/><circle class="dot" r="3.5"/></g>{% endfor %}
       </g>
     </g>
     <g id="arrows-under"></g>
     <g id="units">
       {% for u in board.units %}
-      <g class="unit {{ colours[u.power] }}{{ ' mine' if u.power in mine }}{{ ' dislodged' if u.dislodged }}" transform="translate({{ u.x }} {{ u.y }})" data-unit="{{ u.loc }}" data-label="{{ u.power|title }}: {{ u.label }}{{ ', dislodged' if u.dislodged }}">
+      <g class="unit {{ colours[u.power] }}{{ ' mine' if u.power in mine }}{{ ' dislodged' if u.dislodged }}" transform="translate({{ u.x }} {{ u.y }})" data-power="{{ u.power }}" data-unit="{{ u.loc }}" data-label="{{ u.power|title }}: {{ u.label }}{{ ', dislodged' if u.dislodged }}">
         {% if u.power in mine %}<circle class="reach" r="30"/>{% endif %}
         {% if u.kind == "A" %}<rect class="token" x="-17" y="-17" width="34" height="34" rx="7"/>{% else %}<circle class="token" r="18.5"/>{% endif %}
         <use href="#glyph-{{ u.kind }}" x="-13" y="-13" width="26" height="26"/>

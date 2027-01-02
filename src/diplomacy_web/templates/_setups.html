@@ -1,12 +1,15 @@
 {# Picks how many play, and explains who gets what. #}
 {% macro setup_picker(setups, chosen) %}
 <label>Players
-  <select name="setup">
+  <select name="setup" data-shown="{{ chosen if chosen in setups else "7" }}">
     {% for key, setup in setups.items() %}<option value="{{ key }}"{{ " selected" if key == chosen }}>{{ setup.label }}</option>{% endfor %}
   </select>
 </label>
+<script type="application/json" id="setup-colours">{{ backdrop.all_colours()|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='backdrop.js') }}"></script>
 <details class="setups">
   <summary>Who plays what</summary>
-  <dl>{% for setup in setups.values() %}<dt>{{ setup.label }}</dt><dd>{{ setup.summary }} {{ setup.goal }}</dd>{% endfor %}</dl>
+  <dl>{% for key, setup in setups.items() %}<dt data-setup="{{ key }}">{{ setup.label }}</dt><dd>{{ setup.summary }} {{ setup.goal }}</dd>{% endfor %}</dl>
 </details>
+<script type="module" src="{{ url_for('static', filename='unfold.js') }}"></script>
 {% endmacro %}

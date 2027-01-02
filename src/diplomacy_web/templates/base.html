@@ -15,7 +15,10 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% block page %}
+  {% import "_board.html" as map %}
+  <div class="backdrop" aria-hidden="true">{{ map.draw(backdrop.start(), "", [], backdrop.colours(setup or (setups or {}).get(setup_key))) }}</div>
   <main>{% block content %}{% endblock %}</main>
+  <p class="hint corner"><a href="{{ source_url }}">Source code</a></p>
   {% endblock %}
 </body>
 </html>
