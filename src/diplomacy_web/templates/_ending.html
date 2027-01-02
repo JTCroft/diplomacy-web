@@ -1,0 +1,41 @@
+{# Shown over the final position. It can be dismissed, and opened again from there. #}
+{% set practice = request.blueprint == "practice" %}
+<button class="edge latest" popovertarget="ending" aria-label="Results" title="Results">{{ icon.graph() }}</button>
+<div class="ending" id="ending" popover data-game="{{ game_id }}" aria-labelledby="ending-title">
+  <div class="panel-head">
+    <div>
+      <h2 id="ending-title">{% if winners|length == 1 %}{{ winners[0] }} has won the game{% else %}A draw between {{ winners|join(", ") }}{% endif %}</h2>
+      <p>{{ ending.season }}, after {{ turn }} turn{{ "s" if turn != 1 }}</p>
+    </div>
+    <button class="close" popovertarget="ending" popovertargetaction="hide" aria-label="Close" title="Close">&times;</button>
+  </div>
+  <div class="panel-body">
+    {% if ending.chart.when|length > 1 %}
+    <section>
+      <div class="segments" id="measures" role="group" aria-label="What to graph">
+        {% for value, label in (("centres", "Supply centres"), ("units", "Units"), ("territory", "Territory")) %}<button type="button" value="{{ value }}" aria-pressed="{{ "true" if loop.first else "false" }}">{{ label }}</button>{% endfor %}
+      </div>
+      <div class="graph" id="graph" tabindex="0" role="group" aria-label="Graph over time. Use the left and right arrow keys to read it.">
+        <div class="tip" aria-live="polite" hidden></div>
+      </div>
+      <script type="application/json" id="history">{{ ending.chart|tojson }}</script>
+    </section>
+    {% endif %}
+    <section>
+      <h3>Final standings</h3>
+      <table>
+        <thead><tr><th>Player</th><th class="num">Centres</th><th class="num">Units</th><th class="num">Territory</th></tr></thead>
+        <tbody>
+          {% for row in ending.standings %}
+          <tr><td><span class="power {{ row.colour }}">{{ row.name }}</span> <small>{{ row.countries }}</small>{% if row.out %}<small class="out">Out in {{ row.out|lower }}</small>{% endif %}</td>{% for value in (row.centres, row.units, row.territory) %}<td class="num">{{ value[-1] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <div class="actions">
+      <button type="button" popovertarget="ending" popovertargetaction="hide">View the map</button>
+      {% if practice %}<a class="button" href="{{ url_for('solo.restart') }}">Restart</a>
+      {% else %}<a class="button" href="{{ url_for('entry.new_game') }}">Start a new game</a>{% endif %}
+    </div>
+  </div>
+</div>

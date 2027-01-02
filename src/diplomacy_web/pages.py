@@ -7,7 +7,7 @@ import json
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, url_for
 
-from . import access, board, engine, entry, play, report, solo, solo_entry
+from . import access, board, engine, entry, history, play, report, setups, solo, solo_entry
 
 PRACTICE = "practice"
 
@@ -140,11 +140,37 @@ def _shared(state, players):
     """What the current position and past turns both show."""
     mine = play.powers(next(p for p in players if p["id"] == g.me["id"]))
     return {
+        "game_id": f"{g.me['id']}-{g.game['token']}",
         "board": board.view(state), "setup": play.get_setup(g.game),
         "mine": mine, "my_colour": _by_shade(mine)[0].lower(),
         "colours": _colours(state, players),
         "totals": _totals(state, players), "turn_list": _turn_list(g.game["turn"]),
         "phase": engine.phase_label(state), "log": play.get_log(g.conn),
+    }
+
+
+def _ending(state, players):
+    """What the ending screen shows, or None while the game goes on."""
+    winners = json.loads(g.game["winners"])
+    if not winners:
+        return None
+    setup, colours = play.get_setup(g.game), _colours(state, players)
+    past = [play.get_phase(g.conn, seq)["state"] for seq in range(g.game["turn"])]
+    chart = history.chart(past, state, setup, {p["id"]: play.powers(p) for p in players})
+    people = {p["id"]: p for p in players}
+    for line in chart["series"]:
+        player = people[line.pop("key")]
+        mine = _by_shade(play.powers(player))
+        alone = len(mine) == 1
+        line |= {"name": player["name"], "countries": setups.names(play.powers(player)),
+                 "short": mine[0].title() if alone else player["name"],
+                 "colour": colours[mine[0]], "won": bool(set(mine) & set(winners))}
+    chart["target"] = setup.joint_target or setups.TARGET
+    return {
+        "chart": chart,
+        "season": history.season(past[-1] if state["name"] == "COMPLETED" else state),
+        "standings": sorted(chart["series"], key=lambda line: (
+            not line["won"], -line["centres"][-1], -(line["gone"] or 0))),
     }
 
 
@@ -168,6 +194,7 @@ def _play_page(error=None, chosen=None, submission=None):
         panel=request.args.get("panel"),
         alive=me in play.surviving(state, players),
         winners=play.victors(json.loads(g.game["winners"]), players),
+        ending=_ending(state, players),
         version=_version(),
     ), 400 if error else 200
 

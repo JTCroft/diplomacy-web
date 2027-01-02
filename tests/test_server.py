@@ -12,6 +12,7 @@ import urllib.request
 import pytest
 
 from diplomacy_web import backups, db, offsite, play
+from diplomacy_web.app import create_app
 
 START_SECONDS = 20
 
@@ -74,3 +75,14 @@ def test_serving(server):
     process.send_signal(signal.SIGTERM)
     assert process.wait(timeout=15) == 0
     assert f"join/{token}" not in output.read_text(), "the private link stays out of the logs"
+
+
+def test_opening_from_a_phones_home_screen(tmp_path):
+    db.create(tmp_path / "game.db").close()
+    client = create_app(tmp_path / "game.db").test_client()
+    assert 'rel="manifest" href="/static/manifest.json"' in client.get("/").text
+    manifest = client.get("/static/manifest.json")
+    assert manifest.mimetype == "application/json"
+    assert manifest.json["display"] == "standalone"
+    for icon in manifest.json["icons"]:
+        assert client.get(f"/static/{icon['src']}").mimetype == icon["type"]

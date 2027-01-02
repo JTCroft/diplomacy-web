@@ -408,7 +408,7 @@ def test_unanimous_draw_of_survivors(site):
     vote("Flo")
     assert site.game["status"] == "finished"
     assert dead not in json.loads(site.game["winners"])
-    assert b"The game is a draw" in site.clients["Ann"].get("/").data
+    assert b"A draw between" in site.clients["Ann"].get("/").data
     assert site.order("Ann").status_code == 400
 
 

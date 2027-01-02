@@ -97,18 +97,27 @@ def spots():
     return _geometry()["spots"]
 
 
-def view(state):
-    """Everything the board template needs to draw a position."""
-    geometry = _geometry()
-    owners = {}
+def _owners(state):
+    geometry, owners = _geometry(), {}
     for power in engine.POWERS:
         for loc in state["influence"][power]:
             if loc not in geometry["centers"]:
                 owners[loc] = power
         for loc in state["centers"][power]:
             owners[loc] = power
+    return owners
 
-    units = []
+
+def land_owners(state):
+    """{province: country} for the land coloured in on the map."""
+    owners = _owners(state)
+    return {p["loc"]: owners[p["loc"]] for p in _geometry()["provinces"]
+            if p["kind"] == "land" and p["loc"] in owners}
+
+
+def view(state):
+    """Everything the board template needs to draw a position."""
+    geometry, owners, units = _geometry(), _owners(state), []
     for power in engine.POWERS:
         for unit in state["units"][power]:
             dislodged = unit.startswith("*")

@@ -75,8 +75,9 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .setups { margin-bottom: .75rem; }
 .setups dt { font-weight: 600; }
 .setups dd { margin: 0 0 .6rem; color: var(--muted); font-size: .9rem; }
-.invite strong { display: block; font-size: 1.6rem; letter-spacing: .15em; }
-.invite a { overflow-wrap: anywhere; }
+.invite { text-align: center; }
+.invite a { padding-left: .15em; font-size: 2rem; font-weight: 700; letter-spacing: .15em; }
+.share { margin-bottom: 1rem; }
 .forget { margin-top: .75rem; }
 .plain { padding: 0; background: none; border: 0; color: var(--muted); text-decoration: underline; }
 .plain:hover { background: none; color: var(--ink); }
@@ -124,7 +125,7 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .edge.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
 .edge.right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
 .edge svg { width: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Back to the current turn from an old one: joined below the orders tab, and
+/* Back to the current turn from an old one, or the results from the last: joined below the orders tab, and
    moving aside with the box. */
 .edge.latest { right: 0; margin-top: 3.5rem; color: inherit; border: 1px solid var(--line); border-width: 0 0 1px 1px; border-radius: 0 0 0 10px; }
 .edge.right:has(+ .latest) { border-radius: 10px 0 0; }
@@ -156,6 +157,30 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .help-body .key { display: grid; grid-template-columns: 3rem 1fr; gap: .45rem .7rem; padding: 0; list-style: none; }
 .key li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; margin: 0; }
 .key .icon { justify-self: center; }
+
+/* How the game ended, over the final position. */
+.ending { width: min(44rem, 100% - 2 * var(--gap)); max-height: calc(100dvh - 2 * var(--gap) - env(safe-area-inset-bottom)); margin: auto; padding: 0; overflow: hidden; background: var(--bar); border: 1px solid var(--line); border-radius: 14px; color: inherit; box-shadow: 0 8px 32px #000a; }
+.ending:popover-open { display: flex; flex-direction: column; animation: appear var(--fade); }
+.ending::backdrop { background: #0008; }
+.ending .panel-head { align-items: start; }
+.ending .panel-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+.ending section { background: var(--section); border: 1px solid var(--line); border-radius: 8px; padding: .8rem; margin-bottom: .6rem; }
+.ending small { color: var(--muted); }
+.ending .out { display: block; }
+.ending .button { text-decoration: none; }
+.graph { position: relative; height: 230px; margin-top: .8rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.graph svg { display: block; }
+.graph text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.graph .name { fill: var(--ink); }
+.graph .grid { stroke: var(--line); }
+.graph .goal { stroke: var(--muted); stroke-dasharray: 4 4; }
+.graph .cursor { stroke: var(--muted); }
+.graph :is(.line, .lead) { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graph .lead { stroke-width: 1; }
+.graph .dot { fill: var(--c); stroke: var(--section); stroke-width: 2; }
+.tip { position: absolute; top: .5rem; display: grid; gap: .1rem; padding: .45rem .65rem; background: var(--bar); border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; line-height: 1.35; box-shadow: 0 4px 16px #0008; pointer-events: none; }
+.tip .power { display: flex; align-items: center; gap: .3rem; }
+.tip b { margin-left: auto; padding-left: .8rem; font-variant-numeric: tabular-nums; }
 
 /* Panels */
 .panel, .toasts .notice, .edge, .help { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
