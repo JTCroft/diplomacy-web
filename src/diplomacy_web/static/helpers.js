@@ -70,7 +70,8 @@ function supportable(own, slots, orders) {
 }
 
 // Why an order can't work alongside your others, if it can't. Only a country's own units
-// are sure to block each other, but nobody's can swap places unless one goes by convoy.
+// are sure to block each other by staying, but nobody's can share a place, or swap places
+// unless one goes by convoy.
 function clash(own, slots, orders) {
   const mine = action(orders[own.key]);
   const here = mine.unit.slice(2);
@@ -85,11 +86,19 @@ function clash(own, slots, orders) {
       const coast = both.some((o) => o.includes("/")) ? ", even by a different coast" : "";
       return `Can't swap places with ${slot.label}${coast}.`;
     }
+    if (mine.to && mine.to === other.to) return `${slot.label} is also moving there.`;
     if (slot.power !== own.power) continue;
     if (mine.to === there && !other.to) return `Can't move there, as ${slot.label} is staying.`;
     if (other.to === here && !mine.to) return `${slot.label} can't move here, as this unit is staying.`;
   }
   return "";
+}
+
+// The same for a unit that is retreating.
+function retreatClash(own, slots, orders) {
+  const goal = (slot) => orders[slot.key]?.match(/ R (\w{3})/)?.[1];
+  const other = goal(own) && slots.find((slot) => slot !== own && goal(slot) === goal(own));
+  return other ? `${other.label} is also retreating there.` : "";
 }
 
 // Returns {groups: [{label, items}], warning} for one slot, where `verb` is its first choice.
@@ -101,7 +110,7 @@ export function suggest(own, slots, orders, verb) {
     return { groups: items.length ? [{ label: "Support", items }] : [] };
   }
   const doing = order && action(order);
-  if (!doing) return { groups: [] };
+  if (!doing) return { groups: [], warning: retreatClash(own, slots, orders) };
   const help = backing(order);
   const groups = [];
   let warning = "";

@@ -9,16 +9,19 @@ from . import engine
 
 def find(state, slots, orders):
     """Sentences on what is wrong with a player's {slot key: order}."""
-    if state["name"][-1] != "M":
-        return []
     units = {slot["key"]: slot for slot in slots}
     going = {key: _destination(orders.get(key)) for key in units}
-    return [*_blocked(units, orders, going), *_unmatched(state, units, orders)]
+    if state["name"][-1] == "R":
+        return _meeting(units, going, "retreating")
+    if state["name"][-1] != "M":
+        return []
+    return [*_blocked(units, orders, going), *_meeting(units, going, "moving"),
+            *_unmatched(state, units, orders)]
 
 
 def _destination(order):
     words = (order or "").split()
-    return words[3][:3] if words[2:3] == ["-"] else None
+    return words[3][:3] if words[2:3] in (["-"], ["R"]) else None
 
 
 def _by_convoy(order):
@@ -38,6 +41,17 @@ def _blocked(units, orders, going):
         elif not going[to] and unit["power"] == other["power"]:
             found.append(f"{unit['label']} can't move to {engine.place(to)}, "
                          f"as {other['label']} is staying there.")
+    return found
+
+
+def _meeting(units, going, doing):
+    """Units all going to the same place."""
+    found = []
+    for to in dict.fromkeys(going.values()):
+        *most, last = [units[key]["label"] for key in units if going[key] == to]
+        if to and most:
+            found.append(f"{', '.join(most)} and {last}'s orders conflict - they are "
+                         f"{'all' if most[1:] else 'both'} {doing} to {engine.place(to)}.")
     return found
 
 
