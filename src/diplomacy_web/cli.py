@@ -20,8 +20,8 @@ def _open(path, even_cancelled=False):
     conn = db.connect(path)
     if not even_cancelled and play.get_game(conn)["status"] == "cancelled":
         conn.close()
-        raise access.GameError("The game was cancelled before it started."
-                               " Run create-game for another.")
+        raise access.GameError("The last game was cancelled or wiped."
+                               " Start another on the site, or run create-game.")
     return conn
 
 
@@ -109,7 +109,7 @@ def _summary(path):
     with closing(db.connect(path)) as conn:
         game, players = play.get_game(conn), play.get_players(conn)
         if game["status"] == "cancelled":
-            return "cancelled before it started"
+            return "cancelled or wiped"
         if game["status"] == "lobby":
             return f"not started, {len(players)} of {play.get_setup(game).players} joined"
         submitted = sum(p["submitted"] for p in players)
@@ -146,7 +146,7 @@ def restart_game(args):
     backup(args)  # Raises, leaving the game alone, if it can't be saved or sent.
     play.restart(_open(args.db), args.keep_players)
     print("Restarted with the same players and new powers." if args.keep_players
-          else "Wiped. Everyone can join again with the same link.")
+          else "Wiped. Anyone can now start a game from the homepage.")
 
 
 def serve(args):
@@ -243,7 +243,7 @@ def _parser():
     ):
         add(name, function, help_text).add_argument("name")
     add("backup", backup, "save a copy of the game now")
-    command = add("restart-game", restart_game, "back up, wipe and start again, same link")
+    command = add("restart-game", restart_game, "back up and wipe, so anyone can start a new game")
     command.add_argument("--keep-players", action="store_true",
                          help="keep names and PINs, and deal new powers straight away")
     command.add_argument("--yes", action="store_true", help="don't ask for confirmation")

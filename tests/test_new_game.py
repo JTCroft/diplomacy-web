@@ -90,9 +90,9 @@ def test_a_game_in_progress_is_safe(path):
     clients["Bo"].post("/new-game")
     before = play.get_game(conn)["token"]
     clients["Bo"].post("/new-game")
-    play.restart(conn)
     for name in NAMES:
-        play.join(conn, name, "1234")
+        if name != "Bo":
+            play.join(conn, name, "1234")
     client = clients["Ann"]
     client.post("/sign-in", data={"name": "Ann", "pin": "1234"})
     assert client.get("/new-game").headers["Location"] == "/"

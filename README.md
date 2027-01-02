@@ -52,8 +52,8 @@ None of these shows anyone's orders.
 | `remove-player NAME` | Free a place before the game starts |
 | `replace-player NAME` | Print a single-use link for someone to take over a power |
 | `set-url URL` | Change the address used in links |
-| `restart-game` | Back up, wipe the game and let everyone join again with the same link |
-| `restart-game --keep-players` | The same, but keep the names and PINs and deal new powers |
+| `restart-game` | Back up and wipe the game, so anyone can start a new one from the homepage |
+| `restart-game --keep-players` | Back up, then start again with the same names and PINs and new powers |
 | `backup` | Save a copy now |
 | `restore` | List the backups |
 | `restore NAME` | Go back to a backup, after asking |

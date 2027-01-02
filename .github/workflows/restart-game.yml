@@ -1,4 +1,4 @@
-# Back up the game, then wipe it and start again with the same link.
+# Back up the game, then wipe it. Anyone can start the next, or the same players go again.
 # Kept apart from site.yml so it can't be picked by mistake.
 name: Restart game
 
@@ -9,9 +9,9 @@ on:
         description: Who plays the new game
         type: choice
         options:
-          - everyone joins again
+          - anyone can start a new game
           - same players, new powers
-        default: everyone joins again
+        default: anyone can start a new game
       confirm:
         description: This ends the current game for everyone. Type WIPE to go ahead
         type: string

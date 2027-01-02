@@ -144,13 +144,13 @@ def _clear(conn):
 
 
 def restart(conn, keep_players=False):
-    """Wipe the game but keep its link.
+    """Wipe the game, so that anyone can start another from the homepage.
 
-    Everyone joins again, unless the players are kept: then they keep their
-    names, PINs and devices, and a new game starts with new powers.
+    If the players are kept, they keep their names, PINs and devices instead,
+    and a new game starts with new powers.
     """
     with transaction(conn):
-        if keep_players and get_game(conn)["status"] == "lobby":
+        if keep_players and get_game(conn)["status"] in ("lobby", "cancelled"):
             raise GameError("The game hasn't started, so there are no players to keep.")
         _clear(conn)
         add_log(conn, "The game was restarted")
@@ -158,7 +158,7 @@ def restart(conn, keep_players=False):
             _start(conn)
         else:
             conn.execute("DELETE FROM players")
-            conn.execute("UPDATE game SET starter = NULL")
+            conn.execute("UPDATE game SET status = 'cancelled', starter = NULL")
 
 
 def replay(conn, player_id, setup, bot_names, bot_pin):

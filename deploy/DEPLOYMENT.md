@@ -92,7 +92,7 @@ Run from GitHub's website or mobile app, under Actions.
 |---|---|
 | Site: start / stop / status | Controls the server and checks the site answers |
 | Site: update | Backs up, deploys `main`, and goes back to the old version if the new one doesn't start |
-| Restart game | After you type `WIPE`: backs up, then wipes the game. Everyone joins again with the same link, or the same players are dealt new powers |
+| Restart game | After you type `WIPE`: backs up, then wipes the game. Anyone can then start a new one from the homepage, or the same players are dealt new powers |
 | Tests | Runs the tests on every push to `main` and on pull requests |
 
 Restart game changes nothing if the backup can't be saved and sent to S3. To

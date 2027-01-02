@@ -248,12 +248,14 @@ def test_restart_from_scratch(site):
         site.order(name)
     play.restart(site.conn)
     assert play.get_phase(site.conn, 0) is None and not play.get_players(site.conn)
-    page = site.clients["Ann"].get(site.invite).data
-    assert b"Join the game" in page, "same link, but remembered devices are forgotten"
     with pytest.raises(access.GameError):
         play.restart(site.conn, keep_players=True)
-    site.fill()
-    assert site.game["status"] == "active" and site.game["turn"] == 0
+    old = site.game["token"]
+    assert "There is no game yet" in site.clients["Ann"].get("/").text
+    form = {"name": "Bo", "pin": "4321", "setup": "4"}
+    page = site.clients["Bo"].post("/new-game", data=form, follow_redirects=True).text
+    assert site.game["token"] != old and site.game["token"] in page
+    assert site.game["status"] == "lobby" and "all 4 players" in page
 
 
 def test_restart_with_the_same_players(site):
