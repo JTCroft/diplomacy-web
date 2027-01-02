@@ -255,6 +255,22 @@ def fill_defaults(state, slots, orders):
     return filled
 
 
+def convoy_could_work(state, order, helpers, own):
+    """Whether an army's convoy has a route, given the player's own `helpers`.
+
+    Fleets outside the player's `own` provinces are taken to help wherever they can.
+    """
+    convoy = f" C {order.removesuffix(' VIA')}"
+    others = [o for loc, orders in _load(state).get_all_possible_orders().items()
+              if loc[:3] not in own for o in orders if o.endswith(convoy)]
+    owners = {unit: power for power, units in state["units"].items() for unit in units}
+    given = {}
+    for each in (order, *helpers, *others):
+        given.setdefault(owners[" ".join(each.split()[:2])], []).append(each)
+    results, _, _ = resolve(state, given)
+    return "no convoy" not in results[" ".join(order.split()[:2])]
+
+
 def resolve(state, orders, played=POWERS, one_country_wins=True):
     """Adjudicate {power: [order]}. Returns (results, next state, winners).
 

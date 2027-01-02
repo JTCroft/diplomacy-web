@@ -16,7 +16,7 @@
 <section>
   <h3><span class="power {{ colours[row.power] }}">{{ row.power|title }}</span> <small>{{ row.name }}</small></h3>
   <ul class="results">
-    {% for order in row.orders %}<li>{{ order.text }}{% if order.outcome %} <span class="outcome">{{ order.outcome|join(", ") }}</span>{% endif %}</li>{% endfor %}
+    {% for order in row.orders %}<li>{{ order.text }}{% for words, bad in order.outcome %} <span class="outcome{{ " bad" if bad }}">{{ words }}</span>{% endfor %}</li>{% endfor %}
   </ul>
 </section>
 {% endfor %}

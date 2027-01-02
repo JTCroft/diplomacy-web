@@ -150,6 +150,7 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .icon { width: 1.5rem; height: 1.5rem; vertical-align: -.4rem; cursor: inherit; }
 .icon.center { width: 1.15rem; height: 1.15rem; vertical-align: -.22rem; }
 .icon.wide { width: 3rem; }
+.icon.glyph { width: 1.25rem; height: 1.25rem; vertical-align: -.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .unowned { --c: initial; }
 .help-body .key { display: grid; grid-template-columns: 3rem 1fr; gap: .45rem .7rem; padding: 0; list-style: none; }
 .key li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; margin: 0; }
@@ -338,7 +339,8 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 .log { font-size: .9rem; }
 .log li, .results li { padding: .15rem 0; }
 .log time { color: var(--muted); margin-right: .3rem; }
-.outcome { color: var(--bad); font-weight: 600; }
+.outcome { display: block; color: var(--muted); font-size: .9rem; }
+.outcome.bad { color: var(--bad); }
 
 /* Map */
 .haze { position: absolute; top: 0; bottom: 0; overflow: hidden; pointer-events: none; }

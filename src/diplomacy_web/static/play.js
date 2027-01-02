@@ -150,7 +150,7 @@ function holdStill(fieldset, change) {
   fieldset.closest(".panel-body").scrollTop += fieldset.getBoundingClientRect().top - before;
 }
 
-// Buttons under a slot's choices that give your other units orders to go with it.
+// Buttons under a slot's choices that finish it, or give your other units orders to go with it.
 function drawHelpers(fieldset, { groups, warning }, give) {
   // On a phone each group scrolls sideways, and should stay where it was.
   const scrolled = Object.fromEntries([...fieldset.querySelectorAll(".helpers .line")]
@@ -243,9 +243,10 @@ if (data) {
     filter.disabled = !left && filter.ariaPressed !== "true";
     leaveOut();
     for (const slot of slots) {
-      drawHelpers(fieldsets[slot.key], suggest(slot, slots, orders), (item) => {
+      const home = fieldsets[slot.key];
+      const verb = choicesIn(home)[0].value;
+      drawHelpers(home, suggest(slot, slots, orders, verb), (item) => {
         edited = true;
-        const home = fieldsets[slot.key];
         holdStill(home, () => {
           setters[item.slot.key](item.state === "on" ? "" : item.order);
           refresh();
@@ -439,8 +440,8 @@ if (data) {
       }
       setters[slot.key](order);
       refresh();
-      // Only worth opening if another unit could help.
-      const helped = fieldsets[slot.key].querySelector(".helpers button:enabled");
+      // Only worth opening if another unit could help, or is in the way.
+      const helped = fieldsets[slot.key].querySelector(".helpers :is(button:enabled, .mismatch)");
       if (helped || panel.matches(".open")) open(slot);
       else {
         const [action, place] = slot.options.find((o) => o.order === order).path;

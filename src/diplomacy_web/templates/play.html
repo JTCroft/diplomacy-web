@@ -57,6 +57,8 @@
     <p>No order given for {{ submission.missing|join(", ") }}.
       {% if state.name.endswith("M") %}Units without orders will hold.{% elif state.name.endswith("R") %}Units without orders will be disbanded.{% else %}Those builds will be skipped.{% endif %}</p>
     {% endif %}
+    {% if "clashes" in submission.confirm %}{% for clash in submission.clashes %}<p>{{ clash }}</p>
+    {% endfor %}{% endif %}
     {% if "last" in submission.confirm %}
     <p>Everyone else has submitted, so the turn will resolve immediately. This can't be undone.</p>
     {% endif %}
@@ -71,7 +73,7 @@
     <button type="button" class="step" data-step="-1" aria-label="Previous unit" title="Previous unit" hidden>{{ icon.chevron("left") }}</button>
     <button type="button" class="step" data-step="1" aria-label="Next unit" title="Next unit" hidden>{{ icon.chevron("right") }}</button>
     <button type="button" class="step" id="show-all" aria-label="All orders: {{ progress[2] }}" title="All orders: {{ progress[2] }}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8v4H8zM8.5 11h7M8.5 15.5h7"/></svg>
+      {{ icon.clipboard() }}
       <span class="mark {{ progress[0] }}" aria-hidden="true">{{ progress[1] }}</span>
     </button>
   </div>
@@ -99,7 +101,7 @@
   {% set submit_label = "Submit changes" if me.submitted else "Submit orders" %}
   <div class="actions">
     {% if submission %}
-    {% for item in ("missing", "last") if item in submission.confirm %}<input type="hidden" name="accepted" value="{{ item }}">{% endfor %}
+    {% for item in submission.accepted %}<input type="hidden" name="accepted" value="{{ item }}">{% endfor %}
     <button class="primary" name="action" value="submit" data-afresh="{{ submit_label }}">Submit anyway</button>
     {% else %}
     <button class="primary" name="action" value="submit">{{ submit_label }}</button>

@@ -7,7 +7,7 @@ import json
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, url_for
 
-from . import access, board, engine, entry, play, solo, solo_entry
+from . import access, board, engine, entry, play, report, solo, solo_entry
 
 PRACTICE = "practice"
 
@@ -215,14 +215,9 @@ def turn(seq):
     play.mark_seen(g.conn, g.me["id"], seq + 1)
     players = play.get_players(g.conn)
     names = {power: p["name"] for p in players for power in play.powers(p)}
-    rows = []
-    for power, power_orders in phase["orders"].items():
-        lines = []
-        for order in power_orders:
-            unit = " ".join(order.split()[:2])
-            outcome = [] if order == engine.WAIVE else phase["results"].get(unit, [])
-            lines.append({"text": engine.describe(order), "outcome": outcome})
-        rows.append({"power": power, "name": names[power], "orders": lines})
+    lines = report.lines(phase["state"], phase["orders"], phase["results"], names)
+    rows = [{"power": power, "name": names[power], "orders": orders}
+            for power, orders in lines.items()]
     return render_template(
         "turn.html", seq=seq, new="new" in request.args, rows=rows, turn=g.game["turn"], me=g.me,
         **_shared(phase["state"], players),

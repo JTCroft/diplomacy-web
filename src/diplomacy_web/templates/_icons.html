@@ -45,3 +45,7 @@
 {% macro leave() -%}
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5H6M13.5 19.5h8M18 19.5v-16H6v16l7.5 2.5V6L6 3.5M10.5 13v1.5"/></svg>
 {%- endmacro %}
+
+{% macro clipboard(style="") -%}
+<svg{% if style %} class="{{ style }}"{% endif %} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8v4H8zM8.5 11h7M8.5 15.5h7"/></svg>
+{%- endmacro %}

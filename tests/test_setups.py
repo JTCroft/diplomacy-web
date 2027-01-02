@@ -54,7 +54,7 @@ class Table:
     def submit(self, name, orders=None):
         data = {f"order-{key}": order for key, order in (orders or {}).items()}
         return self.clients[name].post("/orders", data=data | {
-            "action": "submit", "accepted": ["missing", "last"], "turn": self.game["turn"]})
+            "action": "submit", "accepted": list(play.CONFIRMATIONS), "turn": self.game["turn"]})
 
     def everyone_submits(self, orders=None):
         """`orders` is {power: {slot key: order}}; anything else holds."""

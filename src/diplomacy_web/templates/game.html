@@ -29,7 +29,7 @@
   </button>
   {% set orders_label %}{% block orders_label %}{% endblock %}{% endset %}
   <button class="edge right" data-toggle="orders-panel" aria-controls="orders-panel" aria-expanded="false" aria-label="{{ orders_label }}" title="{{ orders_label }}">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8v4H8zM8.5 11h7M8.5 15.5h7"/></svg>
+    {{ icon.clipboard() }}
     {% block orders_mark %}{% endblock %}
   </button>
   {% block onward %}{% endblock %}

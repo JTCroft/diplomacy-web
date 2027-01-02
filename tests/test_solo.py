@@ -43,7 +43,8 @@ def person(conn, name="Ann"):
 def submit(conn, client, orders):
     data = {f"order-{slot}": order for slot, order in orders.items()}
     return client.post("/practice/orders", data=data | {
-        "action": "submit", "accepted": ["missing"], "turn": play.get_game(conn)["turn"]})
+        "action": "submit", "accepted": ["missing", "clashes"],
+        "turn": play.get_game(conn)["turn"]})
 
 
 def test_playing_from_the_homepage(app, real):

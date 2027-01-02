@@ -49,7 +49,7 @@ def take_turns(conn, style, rng=random):
                     state, play.slots_by_power(game, players, player), play.powers(player),
                     play.closed(game, players), style, rng)
                 play.save_orders(conn, player["id"], game["turn"], orders, submit=True,
-                                 accepted=(play.CONFIRM_MISSING, play.CONFIRM_LAST))
+                                 accepted=play.CONFIRMATIONS)
     except access.GameError:
         pass  # The turn resolved meanwhile; the next round sees the new one.
 

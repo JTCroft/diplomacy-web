@@ -4,13 +4,15 @@ import json
 import random
 from dataclasses import dataclass, field
 
-from . import engine, invites, setups
+from . import clashes, engine, invites, setups
 from .access import GameError, add_log, clean_name, hash_pin, player_named, remember_device
 from .db import transaction
 
 # Things a player must knowingly accept before orders are submitted.
 CONFIRM_MISSING = "missing"
+CONFIRM_CLASHES = "clashes"
 CONFIRM_LAST = "last"
+CONFIRMATIONS = (CONFIRM_MISSING, CONFIRM_CLASHES, CONFIRM_LAST)
 
 
 @dataclass
@@ -19,6 +21,8 @@ class Submission:
 
     confirm: list = field(default_factory=list)
     missing: list = field(default_factory=list)
+    clashes: list = field(default_factory=list)
+    accepted: list = field(default_factory=list)  # Once these are, by submitting again.
     resolved: bool = False
 
 
@@ -293,10 +297,11 @@ def save_orders(conn, player_id, turn, chosen, submit=False, accepted=()):
             outcome.missing = engine.missing_orders(slots, orders)
             last = all(p["id"] == player_id for p in waiting_on(game, players))
             last = last and not player["submitted"]
-            if outcome.missing and CONFIRM_MISSING not in accepted:
-                outcome.confirm.append(CONFIRM_MISSING)
-            if last and CONFIRM_LAST not in accepted:
-                outcome.confirm.append(CONFIRM_LAST)
+            outcome.clashes = clashes.find(state, slots, orders)
+            needed = {CONFIRM_MISSING: outcome.missing, CONFIRM_CLASHES: outcome.clashes,
+                      CONFIRM_LAST: last}
+            outcome.confirm = [c for c in CONFIRMATIONS if needed[c] and c not in accepted]
+            outcome.accepted = [c for c in CONFIRMATIONS if c in accepted or c in outcome.confirm]
         ready = submit and not outcome.confirm
         conn.execute("UPDATE players SET orders = ?, submitted = ? WHERE id = ?",
                      (json.dumps(orders), int(ready), player_id))

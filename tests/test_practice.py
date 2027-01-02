@@ -65,7 +65,7 @@ def test_playing_against_bots(game, style):
             assert [p["name"] for p in waiting] == ["Ann"], "bots never go for a person"
             assert play.get_game(game)["turn"] == turn
             orders = bots.choose_orders(state, person(game)["power"], style, rng)
-            play.save_orders(game, person(game)["id"], turn, orders, True, ("missing", "last"))
+            play.save_orders(game, person(game)["id"], turn, orders, True, play.CONFIRMATIONS)
         assert play.get_game(game)["turn"] == turn + 1
 
 
@@ -93,7 +93,7 @@ def test_restart_only_touches_the_practice_game(game, tmp_path, monkeypatch):
     conn.close()
     before = real.read_bytes()
     practice.take_turns(game, "simple")
-    play.save_orders(game, person(game)["id"], 0, {}, True, ("missing", "last"))
+    play.save_orders(game, person(game)["id"], 0, {}, True, play.CONFIRMATIONS)
     assert play.get_game(game)["turn"] == 1
     names = [p["name"] for p in play.get_players(game)]
     monkeypatch.setattr("sys.argv", ["diplomacy-web", "--db", str(real), "practice", "--restart"])

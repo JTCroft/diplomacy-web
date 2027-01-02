@@ -58,10 +58,48 @@ function backed(help, slots, orders) {
   return { slot, items };
 }
 
-// Returns {groups: [{label, items}], warning} for one slot.
+// Support `own` could give your units that are already ordered to hold or move.
+function supportable(own, slots, orders) {
+  return slots.flatMap((slot) => {
+    const current = orders[slot.key];
+    if (slot === own || !current || backing(current)) return [];
+    const found = own.options.find(({ order }) =>
+      backing(order)?.type === "S" && same(backing(order), action(current)));
+    return found ? [{ slot: own, ...found, text: found.path.slice(1).join(" "), state: "free" }] : [];
+  });
+}
+
+// Why an order can't work alongside your others, if it can't. Only a country's own units
+// are sure to block each other, but nobody's can swap places unless one goes by convoy.
+function clash(own, slots, orders) {
+  const mine = action(orders[own.key]);
+  const here = mine.unit.slice(2);
+  for (const slot of slots) {
+    const order = orders[slot.key];
+    const other = slot !== own && order && action(order);
+    if (!other) continue;
+    const there = other.unit.slice(2);
+    if (mine.to === there && other.to === here) {
+      const both = [orders[own.key], order];
+      if (both.some((o) => o.endsWith(" VIA"))) continue;
+      const coast = both.some((o) => o.includes("/")) ? ", even by a different coast" : "";
+      return `Can't swap places with ${slot.label}${coast}.`;
+    }
+    if (slot.power !== own.power) continue;
+    if (mine.to === there && !other.to) return `Can't move there, as ${slot.label} is staying.`;
+    if (other.to === here && !mine.to) return `${slot.label} can't move here, as this unit is staying.`;
+  }
+  return "";
+}
+
+// Returns {groups: [{label, items}], warning} for one slot, where `verb` is its first choice.
 // Each item is {slot, order, text, state: free | on | busy, current}.
-export function suggest(own, slots, orders) {
+export function suggest(own, slots, orders, verb) {
   const order = orders[own.key];
+  if (!order && verb === "Support") {
+    const items = supportable(own, slots, orders);
+    return { groups: items.length ? [{ label: "Support", items }] : [] };
+  }
   const doing = order && action(order);
   if (!doing) return { groups: [] };
   const help = backing(order);
@@ -83,5 +121,6 @@ export function suggest(own, slots, orders) {
     }
     groups.push({ label: "Support from", items: backers("S", doing, own, slots, orders) });
   }
+  warning ||= clash(own, slots, orders);
   return { groups: groups.filter((group) => group.items.length), warning };
 }
