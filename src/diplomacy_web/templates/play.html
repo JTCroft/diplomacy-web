@@ -9,12 +9,19 @@
 
 {% block toasts %}
 <div id="live" data-status="{{ url_for('.status') }}" data-version="{{ version }}" data-home="{{ url_for('.home') }}"></div>
-<p class="notice" id="stale" hidden>Something has changed since you opened this page. <a href="{{ url_for('.home') }}">Reload</a> (unsaved orders will be lost).</p>
+<p class="notice" id="stale" hidden>Something has changed since you opened this page. <a href="{{ url_for('.home') }}">Reload</a> to see it. Unsaved orders are kept, unless the turn has resolved.</p>
 {% if slots and turn == 0 and me.orders == "{}" and not me.submitted and not submission and not error %}
 <div class="notice welcome {{ my_colour }}" id="welcome" data-game="{{ me.id }}-{{ (log|last).at }}">
   <button type="button" class="close" aria-label="Dismiss" title="Dismiss">&times;</button>
   <strong>You are playing {{ mine|countries }}</strong>
   <p>Your units are {{ "this colour" if mine|length == 1 else "shades of this colour" }}, with a white outline. Drag one to move it, or tap it for other orders.</p>
+</div>
+{% endif %}
+{% if slots %}
+<div class="notice resume" id="resume" role="status" hidden>
+  <strong>You have unsaved orders from earlier</strong>
+  <p>{% if me.submitted %}The orders you submitted still stand. Discarding these changes goes back to them.{% elif me.orders != "{}" %}Discarding them goes back to your saved draft.{% else %}There is no saved draft, so discarding them starts again with no orders.{% endif %}</p>
+  <div class="actions"><button type="button" class="primary" data-resume>Resume editing</button><button type="button" data-discard>Discard</button></div>
 </div>
 {% endif %}
 {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
@@ -48,7 +55,7 @@
 {% block orders_note %}{% if waiting %}<p class="waiting" id="waiting" hidden><strong>{{ deciding - waiting|length }} of {{ deciding }} submitted.</strong> Waiting for {{ waiting|join(", ") }}.</p>{% endif %}{% endblock %}
 {% block orders %}
 {% if slots %}
-<form method="post" action="{{ url_for('.orders') }}" id="orders">
+<form method="post" action="{{ url_for('.orders') }}" id="orders" data-saved="{{ me.orders }}" data-turn="{{ me.id }}-{{ (log|last).at }}-{{ turn }}">
   <input type="hidden" name="turn" value="{{ turn }}">
   {% if submission %}
   <div class="notice bad" role="alert" id="warning">
@@ -65,8 +72,6 @@
   </div>
   {% elif me.submitted %}
   <p class="notice good">Submitted. You can still change these until the last player submits.</p>
-  {% elif me.orders != "{}" %}
-  <p class="notice">Saved as a draft, not submitted.</p>
   {% endif %}
 
   <div class="steps for-one">
@@ -106,7 +111,8 @@
     {% else %}
     <button class="primary" name="action" value="submit">{{ submit_label }}</button>
     {% endif %}
-    <button name="action" value="draft">{{ "Withdraw to draft" if me.submitted else "Save draft" }}</button>
+    {% if me.submitted %}<button name="action" value="draft">Withdraw to draft</button>
+    {% else %}<button name="action" value="draft" id="save-draft">Save draft</button>{% endif %}
   </div>
 </form>
 {% else %}

@@ -342,14 +342,14 @@ def test_confirming_orders_that_clash(site):
     france = next(n for n in NAMES if site.player(n)["power"] == "FRANCE")
     swap = {"SPA": "F SPA/NC - POR", "POR": "F POR - SPA/SC"}
     page = site.order(france, swap, accepted=()).get_data(as_text=True)
-    assert "swap places" in page and "Submit anyway" in page
+    assert "can&#39;t swap places" in page and "Submit anyway" in page
     assert not site.player(france)["submitted"]
     # What was accepted still counts if something else then needs confirming.
     for name in NAMES:
         if name != france:
             site.order(name)
     page = site.order(france, swap, accepted=("clashes",)).get_data(as_text=True)
-    assert "resolve immediately" in page and "swap places" not in page
+    assert "resolve immediately" in page and "can&#39;t swap places" not in page
     accepted = re.findall(r'name="accepted" value="(\w+)"', page)
     assert accepted == ["clashes", "last"]
     assert site.order(france, swap, accepted=accepted).status_code == 302

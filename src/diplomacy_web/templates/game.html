@@ -72,7 +72,7 @@
       <a class="button labelled" href="{{ url_for('game.home') }}">{{ icon.home() }}Home</a>
       <a class="button labelled" href="{{ url_for('solo.restart') }}">{{ icon.restart() }}Restart</a>
       {% endif %}
-      <form method="post" action="{{ url_for('solo.sign_out' if practice else 'entry.sign_out') }}"><button class="labelled">{{ icon.leave() }}Sign out</button></form>
+      <form method="post" data-sign-out action="{{ url_for('solo.sign_out' if practice else 'entry.sign_out') }}"><button class="labelled">{{ icon.leave() }}Sign out</button></form>
     </div>
   </div>
 </aside>

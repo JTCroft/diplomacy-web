@@ -1,7 +1,7 @@
 # Web Diplomacy
 
 A web version of the negotiation game for two to seven players, meant for
-long-running play with friends. There are no deadlines: a turn resolves when
+long-running play. There are no deadlines: a turn resolves when
 everyone who owes orders has submitted them. Negotiation happens elsewhere.
 
 Rules are adjudicated by the [`diplomacy`](https://github.com/diplomacy/diplomacy)
@@ -131,5 +131,4 @@ uv run pytest
 
 ## Licence
 
-[AGPL-3.0-or-later](LICENSE), like the `diplomacy` package. If you host a changed
-version, offer its source to the people who use it: `SOURCE_URL` in `app.py` sets the link.
+[AGPL-3.0-or-later](LICENSE)

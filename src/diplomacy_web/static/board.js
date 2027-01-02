@@ -1,6 +1,7 @@
 // Map zoom and pan, sliding panels, and the province read-out.
 import "./arrows.js";
 import { keepMenus, restoreScrolls, wasOpen } from "./menus.js";
+import { forgetOnSignOut } from "./unsent.js";
 
 const [WIDTH, HEIGHT] = [1835, 1360];
 const MAX_ZOOM = 6;
@@ -73,6 +74,7 @@ panels.forEach((panel) => {
 });
 if (WIDE.matches) restoreScrolls();
 keepMenus(panels, isOpen, WIDE);
+forgetOnSignOut();
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || document.querySelector(":popover-open")) return;
   const panel = panels.find((p) => p.contains(document.activeElement)) ?? panels.find(isOpen);

@@ -2,6 +2,7 @@
 import { buildChooser } from "./builds.js";
 import { NO_ORDER, buttonRow } from "./controls.js";
 import { suggest } from "./helpers.js";
+import { keepUnsent, offerUnsent, restoreUnsent } from "./unsent.js";
 
 const POLL_MS = 3000;
 const POLL_TIMEOUT_MS = 10000;
@@ -28,6 +29,7 @@ function redraw() {
     (orders[fieldset.dataset.power] ??= []).push(fieldset.querySelector("input").value);
   }
   drawOrders(orders, {}, true);
+  keepUnsent();
   forgetWarning(JSON.stringify(orders));
 }
 
@@ -195,6 +197,7 @@ function drawHelpers(fieldset, { groups, warning }, give) {
 
 const data = document.getElementById("slots");
 if (data) {
+  edited = restoreUnsent();
   const given = JSON.parse(data.textContent);
   const slots = given.filter(({ label }) => !label.startsWith("Build"));
   for (const fieldset of document.querySelectorAll(".builds")) {
@@ -424,6 +427,14 @@ if (data) {
       setSingle(false);
     }
   }, { capture: true });
+  offerUnsent({
+    resume() {
+      if (!panel.matches(".open")) {
+        document.querySelector(`[data-toggle="${panel.id}"]`).click();
+      }
+    },
+    discard: () => location.replace(document.getElementById("live").dataset.home),
+  });
   enableMoves(slots, {
     open,
     dismiss() {
