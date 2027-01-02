@@ -96,7 +96,8 @@ def test_playing_each_setup(table, setup):
         state, players = game.state, game.players
         before = {p: state["units"][p] for p in engine.POWERS if p not in play.played(players)}
         for player in play.waiting_on(game.game, players):
-            assert game.clients[player["name"]].get("/").status_code == 200
+            page = game.clients[player["name"]].get("/?latest=1", follow_redirects=True)
+            assert page.status_code == 200
             orders = bots.choose_for_all(
                 state, play.slots_by_power(game.game, players, player), play.powers(player),
                 play.closed(game.game, players), "simple", rng)
@@ -125,7 +126,7 @@ def test_unplayed_units_hold_and_disband(table):
     game.everyone_submits({"AUSTRIA": support})
     assert sorted(game.state["units"]["ITALY"]) == ["A ROM", "F NAP"]
     assert "A VEN" in game.state["units"]["AUSTRIA"]
-    assert "Not played" in game.clients["Ann"].get("/").text
+    assert "Not played" in game.clients["Ann"].get("/?latest=1", follow_redirects=True).text
 
 
 def test_one_player_orders_all_their_countries(table):
@@ -226,7 +227,8 @@ def test_two_players_need_24_in_total(table):
     game.everyone_submits()
     assert game.game["status"] == "finished"
     winner = game.owner("FRANCE")
-    assert f"{winner['name']} (" in game.clients["Ann"].get("/").text
+    page = game.clients["Ann"].get("/?latest=1", follow_redirects=True).text
+    assert f"{winner['name']} (" in page
     assert set(json.loads(game.game["winners"])) == set(play.powers(winner))
     assert game.state["name"] == "COMPLETED"
 

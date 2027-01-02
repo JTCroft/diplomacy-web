@@ -1,6 +1,7 @@
 {# Shell shared by the current game and past turns: map, top bar, two panels. #}
 {% extends "base.html" %}
 {% import "_board.html" as map %}
+{% import "_icons.html" as icon %}
 {% block title %}{{ phase }}{% endblock %}
 {% block body_class %}game{% endblock %}
 {% block head %}<script type="module" src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}
@@ -31,11 +32,12 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8v4H8zM8.5 11h7M8.5 15.5h7"/></svg>
     {% block orders_mark %}{% endblock %}
   </button>
+  {% block onward %}{% endblock %}
 </main>
 
 <aside class="panel left" id="menu" aria-label="Game" {{ "data-open" if panel == "game" }} inert>
   <div class="panel-head">
-    <h2>{{ me.name }}, playing{% for power in mine %} <span class="power {{ colours[power] }}">{{ power|title }}</span>{% endfor %}</h2>
+    <h2>{{ me.name }}, playing{% for power in mine %} <span class="power {{ colours[power] }}">{{ power|title }}</span>{{ "," if not loop.last }}{% endfor %}</h2>
     <button class="close" data-close aria-label="Close">&times;</button>
   </div>
   <div class="panel-body">
@@ -56,23 +58,22 @@
     <section>
       <h3>Turns</h3>
       <ul class="turns">
-        <li><a href="{{ url_for('.home') }}" {{ 'aria-current=page' if seq is not defined }}>Current position</a></li>
+        <li><a href="{{ url_for('.home', latest=1) }}" {{ 'aria-current=page' if seq is not defined }}>Current position</a></li>
         {% for number, label in turn_list %}<li><a href="{{ url_for('.turn', seq=number) }}" {{ 'aria-current=page' if seq is defined and seq == number }}>{{ label }}</a></li>{% endfor %}
       </ul>
     </section>
-    {% block menu_end %}{% endblock %}
-    <section class="foot">
-      {% if request.blueprint == "practice" %}
-      <div class="buttons">
-        <a class="button" href="{{ url_for('solo.restart') }}">New game</a>
-        <form method="post" action="{{ url_for('solo.sign_out') }}"><button>Sign out</button></form>
-      </div>
-      <p class="hint">This is a practice game against bots. <a href="{{ url_for('game.home') }}">Go to the homepage</a></p>
-      {% else %}
-      <form class="centred" method="post" action="{{ url_for('entry.sign_out') }}"><button>Sign out</button></form>
-      {% endif %}
-      <p class="hint source"><a href="{{ source_url }}">Source code</a></p>
+    <section>
+      <h3>Log</h3>
+      <ul class="log">{% for entry in log %}<li><time>{{ entry.at|when }}</time> {{ entry.text }}</li>{% endfor %}</ul>
     </section>
+    {% set practice = request.blueprint == "practice" %}
+    <div class="links">
+      {% if practice %}
+      <a class="button labelled" href="{{ url_for('game.home') }}">{{ icon.home() }}Home</a>
+      <a class="button labelled" href="{{ url_for('solo.restart') }}">{{ icon.restart() }}Restart</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('solo.sign_out' if practice else 'entry.sign_out') }}"><button class="labelled">{{ icon.leave() }}Sign out</button></form>
+    </div>
   </div>
 </aside>
 
@@ -82,6 +83,7 @@
     {% block orders_tools %}{% endblock %}
     <button class="close" data-close aria-label="Close">&times;</button>
   </div>
+  {% block orders_note %}{% endblock %}
   <div class="panel-body">{% block orders %}{% endblock %}</div>
 </aside>
 <script type="application/json" id="board-data">{{ board_data|tojson }}</script>

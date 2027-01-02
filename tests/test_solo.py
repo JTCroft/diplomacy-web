@@ -60,11 +60,11 @@ def test_playing_from_the_homepage(app, real):
             assert me["power"] in engine.powers_to_act(state), "never left waiting for bots"
             orders = bots.choose_orders(state, me["power"], "simple", rng)
             shown = submit(conn, client, orders).headers["Location"]
-            assert shown == f"/practice/turns/{game['turn']}"
+            assert shown == f"/practice/turns/{game['turn']}?new=1"
             page = client.get(shown).text
             assert 'href="/turns' not in page and 'href="/practice/"' in page
         client.post("/practice/draw", data={"turn": play.get_game(conn)["turn"], "vote": "yes"})
-        assert "The game is over" in client.get("/practice/").text
+        assert "The game is over" in client.get("/practice/?latest=1", follow_redirects=True).text
     assert real.read_bytes() == before
 
 
@@ -78,8 +78,9 @@ def test_orders_only_open_by_themselves_when_needed(app, real):
         unsure = client.post("/practice/orders", data={"action": "submit", "turn": 0})
         assert opens(unsure.text), "orders are missing, so it asks"
         submit(conn, client, {})
-    assert opens(client.get("/practice/turns/0").text), "how it resolved"
-    assert not opens(client.get("/practice/").text)
+    assert opens(client.get("/practice/turns/0?new=1").text), "how it resolved"
+    assert not opens(client.get("/practice/turns/0").text), "an old turn"
+    assert not opens(client.get("/practice/?latest=1", follow_redirects=True).text)
 
 
 def test_signing_in_on_another_device(app, real):
@@ -88,8 +89,9 @@ def test_signing_in_on_another_device(app, real):
     with closing(db.connect(path_for(real))) as conn:
         submit(conn, laptop, {})
         assert play.get_game(conn)["turn"] == 1
-    assert "Autumn 1901" in phone.get("/practice/").text or "Fall 1901" in phone.get(
-        "/practice/").text
+    assert "turns/0?new=1" in phone.get("/practice/").headers["Location"], "not seen yet"
+    now = phone.get("/practice/?latest=1", follow_redirects=True).text
+    assert "Autumn 1901" in now or "Fall 1901" in now
     phone.post("/practice/sign-out")
     assert phone.get("/practice/").headers["Location"] == "/practice/sign-in"
     assert laptop.get("/practice/").status_code == 200

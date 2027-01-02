@@ -89,6 +89,12 @@ def get_phase(conn, seq):
     return {key: json.loads(row[key]) for key in ("state", "orders", "results")}
 
 
+def mark_seen(conn, player_id, count):
+    """Remember that a player has seen the results of the first `count` turns."""
+    conn.execute("UPDATE players SET turns_seen = ? WHERE id = ? AND turns_seen < ?",
+                 (count, player_id, count))
+
+
 def get_log(conn, limit=30):
     return conn.execute("SELECT * FROM log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
 
@@ -129,7 +135,8 @@ def _clear(conn):
     conn.execute("DELETE FROM phases")
     conn.execute("DELETE FROM log")
     conn.execute("UPDATE game SET status = 'lobby', turn = 0, state = NULL, winners = '[]'")
-    conn.execute("UPDATE players SET power = NULL, orders = '{}', submitted = 0, draw_vote = 0")
+    conn.execute("UPDATE players SET power = NULL, orders = '{}', submitted = 0, draw_vote = 0,"
+                 " turns_seen = 0")
 
 
 def restart(conn, keep_players=False):
@@ -219,12 +226,17 @@ def cancel(conn, player):
         add_log(conn, f"{player['name']} cancelled the game")
 
 
-def waiting_on(game, players):
-    """Players whose orders are still needed."""
+def deciding(game, players):
+    """Players with something to decide this turn."""
     if game["status"] != "active":
         return []
     acting = engine.powers_to_act(get_state(game), played(players))
-    return [p for p in players if not p["submitted"] and set(powers(p)) & set(acting)]
+    return [p for p in players if set(powers(p)) & set(acting)]
+
+
+def waiting_on(game, players):
+    """Players whose orders are still needed."""
+    return [p for p in deciding(game, players) if not p["submitted"]]
 
 
 def closed(game, players):

@@ -48,7 +48,17 @@ def home():
                                players=play.get_players(g.conn),
                                starter=g.game["starter"] == g.me["id"],
                                setup=play.get_setup(g.game), version=_version())
+    if "latest" in request.args:
+        play.mark_seen(g.conn, g.me["id"], g.game["turn"])
+        return redirect(url_for(".home"))
+    if g.me["turns_seen"] < g.game["turn"]:
+        return redirect(_results_url(g.me["turns_seen"]))
     return _play_page()
+
+
+def _results_url(seq):
+    """A turn that has just resolved, as its players first see it."""
+    return url_for(".turn", seq=seq, new=1)
 
 
 @bp.get("/<any(orders, draw):_page>")
@@ -134,7 +144,7 @@ def _shared(state, players):
         "mine": mine, "my_colour": _by_shade(mine)[0].lower(),
         "colours": _colours(state, players),
         "totals": _totals(state, players), "turn_list": _turn_list(g.game["turn"]),
-        "phase": engine.phase_label(state),
+        "phase": engine.phase_label(state), "log": play.get_log(g.conn),
     }
 
 
@@ -153,11 +163,12 @@ def _play_page(error=None, chosen=None, submission=None):
             for power in play.powers(me)}),
         me=me, state=state, active=active, turn=g.game["turn"], slots=slots,
         error=error, submission=submission,
-        chosen=chosen, waiting=waiting, standings=_standings(state, players, waiting),
+        chosen=chosen, waiting=waiting, deciding=len(play.deciding(g.game, players)),
+        standings=_standings(state, players, waiting),
         panel=request.args.get("panel"),
         alive=me in play.surviving(state, players),
         winners=play.victors(json.loads(g.game["winners"]), players),
-        log=play.get_log(g.conn), version=_version(),
+        version=_version(),
     ), 400 if error else 200
 
 
@@ -180,7 +191,7 @@ def orders():
     if submission.confirm:
         return _play_page(submission=submission)
     if submission.resolved:
-        return redirect(url_for(".turn", seq=request.form.get("turn", type=int)))
+        return redirect(_results_url(request.form.get("turn", type=int)))
     return redirect(url_for(".home"))
 
 
@@ -201,6 +212,7 @@ def turn(seq):
     phase = play.get_phase(g.conn, seq)
     if phase is None:
         abort(404)
+    play.mark_seen(g.conn, g.me["id"], seq + 1)
     players = play.get_players(g.conn)
     names = {power: p["name"] for p in players for power in play.powers(p)}
     rows = []
@@ -212,7 +224,7 @@ def turn(seq):
             lines.append({"text": engine.describe(order), "outcome": outcome})
         rows.append({"power": power, "name": names[power], "orders": lines})
     return render_template(
-        "turn.html", seq=seq, rows=rows, turn=g.game["turn"], me=g.me,
+        "turn.html", seq=seq, new="new" in request.args, rows=rows, turn=g.game["turn"], me=g.me,
         **_shared(phase["state"], players),
         board_data=_board_data(
             _colours(phase["state"], players), phase["orders"], phase["results"]),

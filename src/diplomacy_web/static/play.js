@@ -6,10 +6,13 @@ import { suggest } from "./helpers.js";
 const POLL_MS = 3000;
 const POLL_TIMEOUT_MS = 10000;
 const RESIZE_MS = 220;
+const WELCOMED = "welcomed"; // Where the game last welcomed to is kept.
 const PHONE = window.matchMedia("(max-width: 40rem)"); // As in style.css.
 const RESIZES = window.matchMedia("(prefers-reduced-motion: no-preference)");
 const LOCATE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true">'
   + '<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>';
+const unitIcon = (kind) => '<svg class="kind" viewBox="0 0 24 24" aria-hidden="true">'
+  + `<use href="#glyph-${kind}"/></svg>`;
 let edited = false;
 
 // The lobby shares this file but has no board.
@@ -114,6 +117,8 @@ function buildSlot(fieldset, slot, onChange) {
       };
       const control = depth || listed
         ? menu(steps, value, depth ? "Choose…" : NO_ORDER, pick) : buttonRow(steps, value, pick);
+      // One of two menus, which a unit's card has side by side.
+      if (depth && options.some((o) => o.path.length > 2)) control.classList.add("half");
       control.setAttribute("aria-label", `${slot.label}, choice ${depth + 1}`);
       fieldset.append(control);
     }
@@ -134,6 +139,9 @@ function holdStill(fieldset, change) {
 
 // Buttons under a slot's choices that give your other units orders to go with it.
 function drawHelpers(fieldset, { groups, warning }, give) {
+  // On a phone each group scrolls sideways, and should stay where it was.
+  const scrolled = Object.fromEntries([...fieldset.querySelectorAll(".helpers .line")]
+    .map((line) => [line.parentElement.ariaLabel, line.scrollLeft]));
   fieldset.querySelector(".helpers")?.remove();
   if (!groups.length && !warning) return;
   const box = document.createElement("div");
@@ -150,7 +158,9 @@ function drawHelpers(fieldset, { groups, warning }, give) {
     group.setAttribute("aria-label", label);
     const heading = document.createElement("span");
     heading.textContent = label;
-    group.append(heading);
+    const line = document.createElement("div");
+    line.className = "line";
+    group.append(heading, line);
     for (const item of items) {
       const button = document.createElement("button");
       button.type = "button";
@@ -160,11 +170,14 @@ function drawHelpers(fieldset, { groups, warning }, give) {
       button.setAttribute("aria-pressed", item.state === "on");
       if (item.state === "busy") button.title = `${item.slot.label} already has an order`;
       button.addEventListener("click", () => give(item));
-      group.append(button);
+      line.append(button);
     }
     box.append(group);
   }
   fieldset.append(box);
+  for (const line of box.querySelectorAll(".line")) {
+    line.scrollLeft = scrolled[line.parentElement.ariaLabel] ?? 0;
+  }
 }
 
 const data = document.getElementById("slots");
@@ -195,19 +208,27 @@ if (data) {
       showChoices(slots.find(({ key }) => key === working.dataset.slot), action.value);
     } else showChoices(null);
   };
+  // With the filter on, leave out the units that have orders, apart from the one in use.
+  const hasOrder = (fieldset) => Boolean(fieldset.querySelector("input").value);
+  const leaveOut = () => {
+    const on = filter.ariaPressed === "true";
+    for (const fieldset of Object.values(fieldsets)) {
+      const used = fieldset === chosen || fieldset === working;
+      fieldset.classList.toggle("given", on && !used && hasOrder(fieldset));
+    }
+  };
   const refresh = () => {
     greyOutTaken(slots);
     const orders = Object.fromEntries(slots.map(({ key }) =>
       [key, fieldsets[key].querySelector("input").value]));
     const done = Object.values(orders).filter(Boolean).length;
-    showAll.textContent = `All orders (${done}/${slots.length})`;
     const left = slots.length - done;
     const mark = filter.querySelector(".mark");
     mark.textContent = left || "\u2713";
     mark.className = `mark ${left ? "due" : "done"}`;
     filter.ariaLabel = `Show only units without orders (${left})`;
     filter.disabled = !left && filter.ariaPressed !== "true";
-    for (const { key } of slots) if (!orders[key]) fieldsets[key].classList.remove("given");
+    leaveOut();
     for (const slot of slots) {
       drawHelpers(fieldsets[slot.key], suggest(slot, slots, orders), (item) => {
         edited = true;
@@ -235,17 +256,19 @@ if (data) {
   let resizing = null;
   const resize = (change) => {
     const open = panel.matches(".open");
-    const before = panel.offsetHeight;
+    const box = () => ({ top: panel.offsetTop, height: panel.offsetHeight });
+    const before = box();
     resizing?.cancel(); // Or it would hide the new height.
     panel.classList.toggle("placing", !open);
     change();
-    const after = panel.offsetHeight;
+    const after = box();
     panel.classList.remove("placing");
-    if (open && before !== after && RESIZES.matches) {
-      const at = (height) => ({ height: `${height}px`, maxHeight: `${height}px` });
+    if (open && before.height !== after.height && RESIZES.matches) {
+      const at = ({ top, height }) =>
+        ({ top: `${top}px`, marginBlock: 0, height: `${height}px`, maxHeight: `${height}px` });
       resizing = panel.animate([at(before), at(after)], { duration: RESIZE_MS, easing: "ease-out" });
     }
-    return after;
+    return after.height;
   };
   // Switch between one unit and all of them.
   const setSingle = (single) => resize(() => panel.classList.toggle("single", single));
@@ -260,7 +283,6 @@ if (data) {
     chosen?.classList.remove("chosen");
     chosen = working = fieldset;
     chosen?.classList.add("chosen");
-    chosen?.classList.remove("given");
     markUnit();
     showPlaces();
   };
@@ -277,6 +299,7 @@ if (data) {
   const open = ({ key }) => {
     const quietly = { focusVisible: false }; // It came from the map, not the keyboard.
     select(fieldsets[key]);
+    leaveOut();
     if (panel.matches(".open:not(.single)")) {
       goToChosen(quietly);
       return;
@@ -305,8 +328,10 @@ if (data) {
     button.type = "button";
     button.className = "locate";
     button.title = "Show on the map";
-    button.innerHTML = LOCATE_ICON;
-    button.prepend(label);
+    const name = document.createElement("span");
+    name.textContent = label;
+    button.innerHTML = unitIcon(label.startsWith("Fleet") ? "F" : "A") + LOCATE_ICON;
+    button.firstChild.after(name);
     button.addEventListener("click", () => {
       locate(fieldsets[key], unit);
       flash(unit);
@@ -323,16 +348,9 @@ if (data) {
       locate(fieldsets[key], unitOf(key));
     });
   }
-  // Leave out the units that have orders. One given an order meanwhile stays until
-  // the list is next opened, and the chosen one always shows.
+  // Turns itself off once every unit has an order.
   const applyFilter = (on = filter.ariaPressed === "true") => {
-    const given = (fieldset) => Boolean(fieldset.querySelector("input").value);
-    const all = Object.values(fieldsets);
-    const wanted = on && !all.every(given);
-    filter.ariaPressed = String(wanted);
-    for (const fieldset of all) {
-      fieldset.classList.toggle("given", wanted && fieldset !== chosen && given(fieldset));
-    }
+    filter.ariaPressed = String(on && !Object.values(fieldsets).every(hasOrder));
     refresh();
   };
   filter.hidden = slots.length < 2 || !slots.some(({ key }) => unitOf(key));
@@ -343,12 +361,14 @@ if (data) {
   });
   const openAll = () => {
     applyFilter();
-    setSingle(false);
-    goToChosen();
+    // Scroll by the list's full height, before it starts growing from the card's.
+    resize(() => {
+      panel.classList.remove("single");
+      goToChosen();
+    });
   };
   showAll.addEventListener("click", openAll);
   const close = () => panel.querySelector("[data-close]").click();
-  document.getElementById("one-done").addEventListener("click", close);
   // The tab at the map's edge is for every order, even when a card is showing.
   document.querySelector(`[data-toggle="${panel.id}"]`).addEventListener("click", (event) => {
     if (panel.matches(".single.open")) {
@@ -395,7 +415,11 @@ if (data) {
     showPlaces();
   };
   form.addEventListener("focusin", leave);
-  form.addEventListener("click", leave, { capture: true });
+  form.addEventListener("click", (event) => {
+    leave(event);
+    // Not as focus moves, or what's being pressed could slide from under the pointer.
+    if (event.target.closest("[data-slot]")) holdStill(working, leaveOut);
+  }, { capture: true });
 
   // A half-made choice would otherwise be dropped silently.
   form.addEventListener("submit", (event) => {
@@ -409,6 +433,21 @@ if (data) {
     }
   });
 }
+
+// Once dismissed, it stays away for the rest of that game.
+const welcome = document.getElementById("welcome");
+if (welcome && localStorage.getItem(WELCOMED) === welcome.dataset.game) welcome.remove();
+welcome?.querySelector(".close").addEventListener("click", () => {
+  localStorage.setItem(WELCOMED, welcome.dataset.game);
+  welcome.remove();
+});
+
+const who = document.getElementById("who");
+who?.addEventListener("click", () => {
+  const list = document.getElementById("waiting");
+  list.hidden = !list.hidden;
+  who.ariaExpanded = String(!list.hidden);
+});
 
 const live = document.getElementById("live");
 let polling = false;

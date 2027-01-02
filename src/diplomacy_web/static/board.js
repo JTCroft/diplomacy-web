@@ -1,11 +1,14 @@
 // Map zoom and pan, sliding panels, and the province read-out.
 import "./arrows.js";
+import { keepMenus, restoreScrolls, wasOpen } from "./menus.js";
 
 const [WIDTH, HEIGHT] = [1835, 1360];
 const MAX_ZOOM = 6;
 const WHEEL_SPEED = 0.0016;
 const TAP_SLOP = 6;
 const ANNOUNCE_MS = 3000;
+const SWAP_MS = 200; // To fade in at the map's other end.
+const LINGER_MS = 2000; // How long a territory's name stays once the pointer is still.
 const GLIDE_MS = 450;
 const CLOSE_UP = 1.8; // How much nearer than the furthest view to show a unit from.
 // How far inside the map's left and right sides the blur starts. On the right it covers
@@ -18,6 +21,7 @@ const stage = document.getElementById("stage");
 const svg = document.getElementById("board");
 const camera = document.getElementById("camera");
 const readout = document.getElementById("readout");
+const toasts = stage.querySelector(".toasts");
 const hazes = [...document.querySelectorAll(".haze")];
 const view = { zoom: 1, x: 0, y: 0 }; // In map units.
 let spare = [0, 0]; // How far the map's right and bottom edges may come in, to clear a box.
@@ -64,8 +68,11 @@ document.querySelectorAll("[data-toggle]").forEach((button) =>
 panels.forEach((panel) => {
   panel.querySelector("[data-close]").addEventListener("click", () => closePanel(panel));
   const { open } = panel.dataset;
-  if (open !== undefined && (open !== "wide" || WIDE.matches)) setPanel(panel, true);
+  const asked = open !== undefined && (open !== "wide" || WIDE.matches);
+  if (asked || (WIDE.matches && wasOpen(panel))) setPanel(panel, true);
 });
+if (WIDE.matches) restoreScrolls();
+keepMenus(panels, isOpen, WIDE);
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || document.querySelector(":popover-open")) return;
   const panel = panels.find((p) => p.contains(document.activeElement)) ?? panels.find(isOpen);
@@ -125,11 +132,13 @@ let gliding = 0;
 let landing = [0, 0]; // What `spare` is to be after the glide.
 
 function stopGliding() {
+  untouched = false;
   cancelAnimationFrame(gliding);
   spare = landing;
 }
 
 function glide(target) {
+  untouched = false;
   cancelAnimationFrame(gliding);
   const from = { ...view };
   const start = performance.now();
@@ -171,9 +180,17 @@ export function settle() {
   glide({ ...view, x: clampAxis(view.x, WIDTH, seenX), y: clampAxis(view.y, HEIGHT, seenY) });
 }
 
+let untouched = true; // Whether the map is still where the page put it.
 let furthest = 1; // The smallest zoom at the last size, to stay zoomed out when resized.
 
+// The box can still be settling as the page loads, so start again until the map is moved.
 function resize() {
+  if (!stage.clientWidth || !stage.clientHeight) return;
+  if (untouched) {
+    startView();
+    apply();
+    return;
+  }
   const zoom = view.zoom > furthest * 1.001 ? view.zoom : minZoom();
   furthest = minZoom();
   zoomAt([WIDTH / 2, HEIGHT / 2], zoom / view.zoom);
@@ -245,7 +262,7 @@ svg.addEventListener("wheel", (event) => {
   stopGliding();
   zoomAt(toMap(event.clientX, event.clientY), Math.exp(-event.deltaY * WHEEL_SPEED));
 }, { passive: false });
-window.addEventListener("resize", resize);
+new ResizeObserver(resize).observe(stage); // Also runs once before the map is first drawn.
 
 // What's under the pointer
 
@@ -270,29 +287,54 @@ export function announce(text) {
   }, ANNOUNCE_MS);
 }
 
-function show(target) {
+// A finger covers what's under it, so for touch the read-out goes at the other end.
+let touched = false;
+function keepClear({ clientY }) {
+  const { top, height } = stage.getBoundingClientRect();
+  const above = touched && clientY > top + height / 2;
+  readout.style.setProperty("--clear", `${toasts.offsetHeight}px`);
+  if (above === readout.classList.contains("above")) return;
+  readout.classList.toggle("above", above);
+  if (!readout.hidden && !STILL.matches) readout.animate({ opacity: [0, 1] }, SWAP_MS);
+}
+
+// Name the territory for a while, or until the pointer moves on.
+let lingering = null;
+function show(event) {
   if (aiming() || announced) return;
+  clearTimeout(lingering);
+  const { target } = event;
   const unit = target.closest("[data-unit]");
   const loc = unit?.dataset.unit ?? target.closest("[data-order-of]")?.dataset.orderOf
     ?? target.closest("[data-loc]")?.dataset.loc;
-  readout.hidden = !loc;
-  if (!loc) return;
-  const province = document.querySelector(`[data-loc="${loc}"]`);
-  const { name, owner } = province.dataset;
+  if (!loc) {
+    readout.hidden = true;
+    return;
+  }
+  const { name, owner } = document.querySelector(`[data-loc="${loc}"]`).dataset;
   const units = [...document.querySelectorAll(`[data-unit="${loc}"]`)].map((u) => u.dataset.label);
-  readout.textContent = [`${name} (${loc})`, owner && `held by ${owner}`, ...units]
+  const text = [`${name} (${loc})`, owner && `held by ${owner}`, ...units]
     .filter(Boolean).join(" · ");
+  if (readout.textContent !== text) readout.textContent = text;
+  keepClear(event);
+  readout.hidden = false;
+  lingering = setTimeout(() => { readout.hidden = !aiming() && !announced; }, LINGER_MS);
 }
-svg.addEventListener("pointerover", (event) => show(event.target));
-svg.addEventListener("pointerleave", () => { readout.hidden = !aiming() && !announced; });
+svg.addEventListener("pointerdown", ({ pointerType }) => { touched = pointerType === "touch"; });
+// A finger names a territory by tapping it, not by panning across it or lifting off.
+svg.addEventListener("pointermove", (event) => {
+  if (aiming()) keepClear(event);
+  else if (event.pointerType !== "touch") show(event);
+});
+svg.addEventListener("pointerleave", ({ pointerType }) => {
+  if (pointerType !== "touch") readout.hidden = !aiming() && !announced;
+});
 svg.addEventListener("click", (event) => {
   if (travelled >= TAP_SLOP) return;
   endAnnouncement();
-  show(event.target);
+  show(event);
   gestures.tap?.(event);
 });
 
-startView();
-apply();
 // Only animate changes made after the page has settled.
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));

@@ -33,7 +33,8 @@ CREATE TABLE players (
     setup_kind TEXT,                        -- reset, replace
     draw_vote INTEGER NOT NULL DEFAULT 0,
     orders TEXT NOT NULL DEFAULT '{}',      -- this phase's orders by slot
-    submitted INTEGER NOT NULL DEFAULT 0
+    submitted INTEGER NOT NULL DEFAULT 0,
+    turns_seen INTEGER NOT NULL DEFAULT 0   -- how many turns they've seen the results of
 );
 CREATE TABLE devices (
     token_hash TEXT PRIMARY KEY,
@@ -74,12 +75,16 @@ def _update_schema(conn):
     if columns and "starter" not in columns and _add_column(conn, "starter INTEGER"):
         conn.execute("UPDATE game SET starter = (SELECT min(id) FROM players)"
                      " WHERE status = 'lobby'")
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(players)")}
+    if columns and "turns_seen" not in columns and _add_column(
+            conn, "turns_seen INTEGER NOT NULL DEFAULT 0", "players"):
+        conn.execute("UPDATE players SET turns_seen = (SELECT turn FROM game)")
 
 
-def _add_column(conn, column):
+def _add_column(conn, column, table="game"):
     """Returns whether it was added, rather than already there."""
     try:
-        conn.execute(f"ALTER TABLE game ADD COLUMN {column}")
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
     except sqlite3.OperationalError as error:
         if "duplicate column" not in str(error):  # Another visit just added it.
             raise

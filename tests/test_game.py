@@ -293,6 +293,37 @@ def drawn(site, name):
     return json.loads(re.search(r'id="board-data">(.*?)</script>', page).group(1))["orders"]
 
 
+def test_everyone_sees_how_a_turn_resolved_once(site):
+    site.fill()
+    for _ in range(2):
+        for name in NAMES:
+            site.clients[name].get("/?latest=1") if name != "Ann" else None
+            site.order(name)
+    ann = site.clients["Ann"]
+    for turn in range(2):
+        response = ann.get("/")
+        assert response.headers["Location"] == f"/turns/{turn}?new=1", "the first she missed"
+        page = ann.get(response.headers["Location"]).text
+        assert "Continue</a>" in page and "Current turn" not in page
+    assert ann.get("/").status_code == 200, "she has seen them all"
+    page = ann.get("/turns/0").text
+    assert "Continue</a>" not in page and "Current turn" in page
+    assert "Spring 1901 moves resolved" in page, "the log is on every page"
+
+    for name in NAMES:
+        site.order(name)
+    assert ann.get("/?latest=1").headers["Location"] == "/"
+    assert ann.get("/").status_code == 200, "skipped"
+
+
+def test_games_from_before_results_were_remembered(site):
+    site.fill()
+    for name in NAMES:
+        site.order(name)
+    site.conn.execute("ALTER TABLE players DROP COLUMN turns_seen")
+    assert site.clients["Ann"].get("/").status_code == 200, "old turns count as seen"
+
+
 def test_every_place_can_be_drawn():
     spots = board.spots()
     assert set(engine.PLACES) - {"SWI"} <= set(spots)
@@ -318,7 +349,7 @@ def test_changing_withdrawing_and_confirming(site):
     assert site.game["turn"] == 0
     assert b"resolve immediately" in site.order("Ann", ann, accepted=()).data
     assert site.game["turn"] == 0
-    assert site.order("Ann", ann, accepted=("last",)).headers["Location"].endswith("/turns/0")
+    assert site.order("Ann", ann, accepted=("last",)).headers["Location"].endswith("/turns/0?new=1")
     assert site.game["turn"] == 1
     # Orders for the resolved turn must not leak into the new one.
     assert site.order("Ann", ann, turn=0).status_code == 400
@@ -427,7 +458,7 @@ def test_random_games_play_through(site, seed):
                     used.add(order.split()[1][:3])
             assert site.order(player["name"], chosen).status_code == 302
         assert site.game["turn"] == turn + 1
-        for path in ("", f"turns/{turn}"):
+        for path in (f"turns/{turn}", ""):
             assert site.clients["Ann"].get(f"/{path}").status_code == 200
 
 

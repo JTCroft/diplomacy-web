@@ -60,10 +60,15 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .inline { display: flex; align-items: end; gap: .6rem; }
 .inline label { flex: 1; margin: 0; }
 .buttons { display: flex; justify-content: flex-end; gap: .6rem; }
-.foot .buttons { justify-content: center; }
+.links { display: flex; justify-content: center; gap: .4rem; margin: 1.25rem 0 .5rem; }
+.links > * { flex: 1 0 0; min-width: max-content; }
+.links > :only-child { flex: none; }
+.links > :only-child .labelled { padding-inline: .9rem; }
 .source { text-align: center; }
 .button { padding: .5rem .9rem; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
 .button:hover { background: #3e4147; }
+.labelled { display: flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; padding-inline: .15rem; white-space: nowrap; }
+.labelled svg { flex: none; width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .button.primary { background: #dcdee1; border-color: #dcdee1; color: #17181a; }
 .button.primary:hover { background: #fff; }
 .setups { margin-bottom: .75rem; }
@@ -94,7 +99,8 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 /* As wide as its longest title, so the arrows stay put from turn to turn. */
 .phase { display: flex; align-items: center; gap: .35rem; }
 .phase > div { width: 17rem; }
-.step { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; font-size: 1.6rem; line-height: 1; text-decoration: none; border-radius: 6px; }
+.step { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; text-decoration: none; border-radius: 6px; }
+.step svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 :is(a, button).step:hover { background: var(--control); }
 
 .stage { position: relative; overflow: hidden; background: var(--sea); }
@@ -103,8 +109,12 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .toasts { position: absolute; top: .75rem; left: 50%; translate: -50%; width: max-content; max-width: min(34rem, calc(100% - 1.5rem)); }
 .welcome { border-left: 6px solid var(--c); }
 .welcome strong { color: var(--c); font-size: 1.25rem; }
+.welcome .close { float: right; margin: -.3rem -.4rem 0 .4rem; }
 .toasts .notice, .readout { box-shadow: 0 4px 16px #0008; }
 .readout { position: absolute; bottom: calc(.9rem + env(safe-area-inset-bottom)); left: 50%; translate: -50%; margin: 0; padding: .35rem .8rem; width: max-content; max-width: calc(100% - 1.5rem); border: 1px solid var(--line); border-radius: 6px; pointer-events: none; }
+/* Hidden by fading, so it stays laid out. Blurring what's behind makes phones stutter. */
+.readout { background: #1c1d20e8; transition: opacity var(--fade), visibility var(--fade); }
+.readout[hidden] { display: block !important; opacity: 0; visibility: hidden; }
 /* Confirms a move just made on the map. */
 .readout.announcing { border-color: var(--focus); font-weight: 600; }
 /* Tabs on the screen's edges that open the panels, which then cover them. */
@@ -112,8 +122,18 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .edge.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
 .edge.right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
 .edge svg { width: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Back to the current turn from an old one: joined below the orders tab, and
+   moving aside with the box. */
+.edge.latest { right: 0; margin-top: 3.5rem; color: inherit; border: 1px solid var(--line); border-width: 0 0 1px 1px; border-radius: 0 0 0 10px; }
+.edge.right:has(+ .latest) { border-radius: 10px 0 0; }
+/* On from a turn that has just resolved. */
+.continue { position: absolute; bottom: calc(1.25rem + env(safe-area-inset-bottom)); left: 50%; translate: -50%; padding: .65rem 2.5rem; font-weight: 600; box-shadow: 0 4px 16px #0008; }
+.stage:has(.continue) .readout { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+.stage .readout.above { top: calc(.75rem + var(--clear)); bottom: auto; }
+.actions.onward { display: none; }
 .stage .edge:hover { background: var(--control); }
-.mark { position: absolute; top: -.45rem; left: -.45rem; width: 1.35rem; height: 1.35rem; border-radius: 99px; color: #141517; font-size: .85rem; font-weight: 800; line-height: 1.35rem; }
+/* In whole pixels, or the text inside is rounded off centre. */
+.mark { position: absolute; top: -.5rem; left: -.5rem; width: 1.375rem; height: 1.375rem; border-radius: 99px; color: #141517; font-size: .875rem; font-weight: 800; line-height: 1.375rem; text-align: center; }
 .mark.due { background: var(--focus); }
 .mark.done { background: var(--good); }
 
@@ -135,7 +155,7 @@ body:not(.game) main { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem 0;
 .key .icon { justify-self: center; }
 
 /* Panels */
-.panel, .toasts .notice, .readout, .edge, .help { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.panel, .toasts .notice, .edge, .help { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 @media (prefers-reduced-transparency: reduce) { :root { --glass: var(--bar); --glass-section: var(--section); --glass-blur: none; } }
 .panel, .help { position: fixed; top: calc(var(--bar-height) + var(--gap)); bottom: calc(var(--gap) + env(safe-area-inset-bottom)); height: fit-content; max-height: var(--box-height); margin-block: auto; width: min(var(--panel-width), 100% - 2 * var(--gap)); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 32px #000a; }
 .panel { z-index: 2; display: flex; flex-direction: column; visibility: hidden; }
@@ -149,14 +169,18 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 @media (min-width: 40.01rem) {
   :root { --side: 0px; }
   .panel.left { border-left: 0; border-radius: 0 14px 14px 0; }
+  /* A card's top stays put as choices are added below. */
+  .panel.right.single { top: calc(50% - 4rem); bottom: auto; margin-block: 0; max-height: calc(50dvh + 3.5rem); }
   .panel.right, .help { border-right: 0; border-radius: 14px 0 0 14px; }
   body:has(.panel.right.open) .edge.right { opacity: 0; pointer-events: none; }
+  body:has(.panel.right.open) .edge.latest { right: var(--panel-width); border-width: 1px 0 1px 1px; border-radius: 10px 0 0 10px; }
+  .ready .edge.latest { transition: right .22s ease-out; }
 }
 /* Visible at once when opening, so a control inside can take focus. */
 .ready .panel { transition: transform .22s ease-out, visibility 0s .22s; }
 .ready .panel.open { transition: transform .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ready .panel, .ready .panel.open { transition: none; } }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .6rem .6rem 1rem; border-bottom: 1px solid var(--line); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .625rem .625rem .625rem 1rem; border-bottom: 1px solid var(--line); }
 .close { padding: 0; width: 2.25rem; height: 2.25rem; font-size: 1.4rem; line-height: 1; background: none; border-color: transparent; }
 /* Safari gives a box no height for its text with a plain `flex: 1`. */
 .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: .75rem; }
@@ -167,41 +191,84 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 .slot legend { float: left; width: 100%; margin-bottom: .4rem; }
 .slot legend + * { clear: both; }
 /* A unit's name, which finds it on the map. */
-.locate { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .15rem 0; background: none; border: 0; font-weight: inherit; text-align: left; }
-.locate svg { width: 1.05rem; fill: none; stroke: #50545c; stroke-width: 2; stroke-linecap: round; }
-.locate:hover svg { stroke: var(--muted); }
-/* Showing only the units still without orders. */
-.filter { position: relative; display: grid; place-items: center; margin-left: auto; width: 2.25rem; height: 2.25rem; padding: 0; }
+.locate { display: flex; align-items: center; gap: .45rem; width: calc(100% + 1rem); margin-inline: -.5rem; padding: .15rem .5rem; background: none; border: 0; font-weight: inherit; text-align: left; }
+.locate svg { flex: none; }
+.locate .kind { width: 1.4rem; fill: currentColor; }
+.locate svg:last-child { width: 1.05rem; margin-left: auto; fill: none; stroke: #50545c; stroke-width: 2; stroke-linecap: round; }
+.locate:hover svg:last-child { stroke: var(--muted); }
+/* Buttons beside the title: who is still to submit, and only the units without orders. */
+.filter { position: relative; display: grid; place-items: center; margin-left: auto; width: 2.25rem; height: 2.25rem; padding: 0; background: none; border-color: transparent; }
+.filter:hover { background: none; }
+@media (hover: hover) { .filter:where(:enabled):hover { background: var(--control); } }
 .filter svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .filter[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #141517; }
+.filter ~ .filter { margin-left: .375rem; }
 .filter:disabled { cursor: default; }
+#who .mark { background: #a2a6ad; }
+#who[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: #141517; }
+.waiting { margin: 0; padding: .6rem 1rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .filter:disabled svg { opacity: .45; }
 .panel:not(.single) .slot.given, .panel:not(.single) .own:not(:has(.slot:not(.given))) { display: none; }
 .panel:not(.single) .slot.chosen { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 /* Opened from a unit on the map: that unit's order alone. */
 .panel:not(.single) .for-one, .only .for-one, .single .slot:not(.chosen), .single .country,
-.single:not(.only) .notice, .single:not(.only) .actions:not(.for-one), .single form ~ section { display: none; }
+.single:not(.only) .notice, .single:not(.only) .actions, .single:not(.only) .waiting { display: none; }
 .panel.placing { transition: none; }
 .single:not(.only) .panel-head { display: none; }
 .single .panel-body { padding: .8rem; }
 .single .panel-body { position: relative; }
 /* The unit's name, between the buttons for the ones before and after it. */
-.steps { position: absolute; top: .55rem; left: .5rem; right: .5rem; display: flex; justify-content: space-between; pointer-events: none; }
+.steps { position: absolute; z-index: 1; top: .55rem; left: .5rem; right: .5rem; display: flex; pointer-events: none; }
 .steps .step { width: 2.5rem; height: 2.5rem; padding: 0; background: none; border: 0; pointer-events: auto; }
-.single:not(.only) .locate { position: relative; justify-content: center; width: calc(100% - 4.8rem); height: 2rem; margin: 0 auto .1rem; padding: 0 1.5rem; line-height: 1.15; text-align: center; text-wrap: balance; }
-.single:not(.only) .locate svg { position: absolute; right: 0; }
+.steps [data-step="1"], .steps [data-step="1"][hidden] + .step { margin-left: auto; }
+#show-all { position: relative; margin-left: .25rem; }
+#show-all svg { stroke-width: 1.8; }
+#show-all .mark { top: -.25rem; left: -.25rem; }
+.single:not(.only) .locate { position: relative; justify-content: center; width: calc(100% - 7.5rem); height: 2rem; margin: 0 0 .1rem 2.4rem; padding: 0 1.9rem 0 .4rem; line-height: 1.15; text-align: center; text-wrap: balance; }
+.single:not(.only) .locate svg:last-child { position: absolute; right: .5rem; }
 .single .slot { padding: 0; margin: 0 0 .8rem; background: none; border: 0; box-shadow: none; }
-.single .actions { position: static; margin: 0; padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.single:not(.only) .slot { margin: 0; }
+/* A set height, as phones draw menus taller than computers do. */
+.single select.choice { height: 2.25rem; padding-block: 0; }
+.single .half { display: inline-block; width: calc(50% - .25rem); vertical-align: top; text-overflow: ellipsis; }
+.single .half + .half { margin-left: .5rem; }
 /* On a phone every box rises from the bottom, where a thumb can reach, and one unit's
    card grows into the full list. Both tabs are joined together on the right. */
 @media (max-width: 40rem) {
   .panel.left, .panel.right, .help { left: var(--gap); right: var(--gap); width: auto; height: var(--box-height); }
   .panel { top: auto; margin-block: 0; }
   .panel.right.single { height: fit-content; max-height: 60dvh; }
+  /* One unit's card reads upwards from its name, so as it grows from the bottom of the
+     screen the choices already made stay under the thumb. */
+  .single:not(.only) .panel-body { padding: .9rem .8rem .5rem; }
+  .single:not(.only) .slot.chosen { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6rem; padding-bottom: 3rem; }
+  .single:not(.only) .slot > * { grid-column: 1 / -1; }
+  /* Safari puts a legend first whatever its row. */
+  .single:not(.only) .slot legend { position: absolute; bottom: 0; margin: 0; }
+  .single:not(.only) .slot .segments { grid-row: 3; }
+  .single:not(.only) .segments button { min-height: 2.75rem; }
+  .single:not(.only) .slot select { grid-row: 2; width: 100%; height: 2.6rem; margin: 0 0 .7rem; }
+  .single:not(.only) .slot .half { grid-column: 1; }
+  .single:not(.only) .slot .half + .half { grid-column: 2; }
+  .single:not(.only) .helpers { grid-row: 1; margin: 0 0 .8rem; }
+  .single:not(.only) .helpers > :first-child { margin-top: -.25rem; } /* The line's own padding. */
+  .single:not(.only) .helpers > .mismatch { margin-top: 0; }
+  .single:not(.only) .locate { width: calc(100% - 4.8rem); height: 2.5rem; margin: 0 auto; }
+  .steps { top: auto; bottom: .5rem; }
+  #show-all { display: none; } /* The tab for every order is just above. */
   .panel.left:not(.open), .panel.right:not(.open) { transform: translateY(calc(100% + 3rem)); }
   .edge.left { left: auto; right: 0; margin-top: -3.5rem; border: 1px solid var(--line); border-width: 1px 0 0 1px; border-radius: 10px 0 0; }
   .edge.right { border-radius: 0 0 0 10px; box-shadow: 0 10px 12px -4px #0008; }
-  body:has(.panel.open:not(.single)) .edge { opacity: 0; pointer-events: none; }
+  .edge.right:has(+ .latest) { border-radius: 0; }
+  /* The buttons that end a list go at the foot of the box if it doesn't fill it. */
+  .panel-body:has(> .onward), .panel:not(.single) :is(.panel-body:has(> #orders), #orders) { display: flex; flex-direction: column; }
+  .panel-body:has(> .onward) > *, .panel:not(.single) #orders > * { flex: none; }
+  .panel:not(.single) #orders { flex: 1 0 auto; }
+  .actions.onward { display: flex; }
+  .actions.onward, .panel:not(.single) #orders > .actions:last-child { margin-top: auto; }
+  .own + .own .country { margin-top: .3rem; } /* These margins no longer overlap. */
+  body:has(.panel.open) .readout { visibility: hidden; }
+  body:has(.panel.open:not(.single)) :is(.edge, .continue) { opacity: 0; pointer-events: none; }
 }
 .segments { display: flex; clear: both; overflow: hidden; background: var(--control); border: 1px solid var(--line); border-radius: 8px; }
 .segments button { flex: 1 1 auto; min-height: 2.5rem; padding: .3rem; background: none; border: 0; border-radius: 0; font-size: .85rem; line-height: 1.15; white-space: nowrap; }
@@ -224,6 +291,7 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 .segments [aria-pressed=true]:not([value=""]):focus-visible { outline-color: #17181a; }
 .helpers { margin-top: .6rem; font-size: .875rem; }
 .helpers [role=group] { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
+.helpers .line { display: contents; }
 .helpers span { color: var(--muted); }
 .helpers button { padding: .3rem .7rem; border-radius: 99px; text-align: left; }
 .helpers button::before { content: "+ "; color: var(--muted); }
@@ -233,16 +301,25 @@ body:has(.panel.left.open) .edge.left, body:has(.panel.right.open:not(.single)) 
 .helpers :disabled:hover { background: var(--control); }
 .helpers :disabled::before { content: none; }
 .helpers .mismatch { margin: 0; color: var(--focus); }
-.actions { position: sticky; bottom: -.75rem; display: flex; gap: .5rem; margin: 0 -.75rem .6rem; padding: .75rem; background: #1c1d2066; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-top: 1px solid var(--line); }
-.actions button { flex: 1; padding-inline: .4rem; }
-.actions.for-one button { flex: 1 1 auto; white-space: nowrap; }
+/* On a phone each kind of helper is one line, scrolling sideways and fading out beside its
+   label. The labels share a column as wide as the longest. */
+@media (max-width: 40rem) {
+  .helpers { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .helpers > * { grid-column: 1 / -1; }
+  .helpers [role=group] { display: grid; grid-template-columns: subgrid; gap: 0; margin: .15rem 0 -.25rem; }
+  .helpers .line { display: flex; gap: .4rem; min-width: 0; margin-right: -.8rem; padding: .25rem .8rem .25rem .75rem; -webkit-mask-image: linear-gradient(to right, #0000, #000 .75rem); mask-image: linear-gradient(to right, #0000, #000 .75rem); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .helpers .line::-webkit-scrollbar { display: none; }
+  .helpers :is(span, button) { flex: none; white-space: nowrap; }
+}
+.actions { display: flex; gap: .5rem; }
+.actions :is(button, .button) { flex: 1; text-align: center; padding-inline: .4rem; }
 table { width: 100%; border-collapse: collapse; }
 th { color: var(--muted); font-weight: 500; font-size: .85rem; }
 th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px solid var(--line); }
 .num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
 .num + .num { padding-left: .6rem; }
 .tag { white-space: nowrap; font-size: .8rem; color: var(--focus); }
-.power::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .4em; border-radius: 3px; background: var(--c); }
+.power::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .15em; border-radius: 3px; background: var(--c); }
 .turns, .log, .results { list-style: none; margin: 0; padding: 0; }
 .turns { max-height: 15rem; overflow-y: auto; }
 .turns a { display: block; padding: .3rem .5rem; border-radius: 5px; text-decoration: none; }
@@ -300,7 +377,7 @@ th, td { text-align: left; padding: .3rem .4rem .3rem 0; border-bottom: 1px soli
 /* Choosing where a unit moves */
 .province { transition: fill var(--fade); }
 .stage .order { transition: opacity var(--fade); }
-.toasts, .edge { transition: opacity var(--fade), visibility var(--fade); }
+.toasts, .edge, .continue { transition: opacity var(--fade), visibility var(--fade); }
 .aiming .toasts, .aiming:not(.from-card) .edge { opacity: 0; visibility: hidden; }
 .aiming .province:not(.reachable) { fill: #1d2023; filter: none; }
 .aiming .province.owned:not(.reachable) { fill: color-mix(in srgb, var(--territory) 38%, #2b2d31); }
